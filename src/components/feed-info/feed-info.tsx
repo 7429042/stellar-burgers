@@ -1,7 +1,9 @@
 import { FC } from 'react';
+import { useSelector } from 'react-redux';
 
 import { TOrder } from '@utils-types';
-import { FeedInfoUI } from '../ui/feed-info';
+import { FeedInfoUI } from '@ui';
+import { RootState } from '../../services/reducers/rootSlice'; // путь к вашему slice
 
 const getOrders = (orders: TOrder[], status: string): number[] =>
   orders
@@ -10,12 +12,14 @@ const getOrders = (orders: TOrder[], status: string): number[] =>
     .slice(0, 20);
 
 export const FeedInfo: FC = () => {
-  /** TODO: взять переменные из стора */
-  const orders: TOrder[] = [];
-  const feed = {};
+  // Получаем данные из Redux store
+  const orders = useSelector((state: RootState) => state.feed.orders);
+  const feed = useSelector((state: RootState) => ({
+    total: state.feed.total,
+    totalToday: state.feed.totalToday
+  }));
 
   const readyOrders = getOrders(orders, 'done');
-
   const pendingOrders = getOrders(orders, 'pending');
 
   return (

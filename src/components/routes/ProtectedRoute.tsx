@@ -1,5 +1,6 @@
 import React, { FC, ReactElement } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useSelector } from '../../services/store';
 
 interface ProtectedRouteProps {
   children: ReactElement;
@@ -11,22 +12,19 @@ export const ProtectedRoute: FC<ProtectedRouteProps> = ({
   anonymous = false
 }) => {
   const location = useLocation();
-  // Здесь должна быть проверка авторизации пользователя
-  // В реальном приложении это будет взято из стора Redux
-  const isAuthenticated = true; // Замените на реальную проверку авторизации
+  const { isAuthenticated, isLoading } = useSelector((state) => state.user);
 
-  // Если маршрут только для неавторизованных, и пользователь авторизован,
-  // редиректим на главную
+  if (isLoading) {
+    return <div>Загрузка...</div>; // Или компонент Preloader
+  }
+
   if (anonymous && isAuthenticated) {
     return <Navigate to='/' replace />;
   }
 
-  // Если маршрут для авторизованных, и пользователь не авторизован,
-  // редиректим на страницу входа
   if (!anonymous && !isAuthenticated) {
     return <Navigate to='/login' state={{ from: location }} replace />;
   }
 
-  // Если всё в порядке, рендерим переданный компонент
   return children;
 };

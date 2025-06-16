@@ -15,7 +15,10 @@ import { Modal } from '@components';
 import { OrderInfo } from '@components';
 import { IngredientDetails } from '@components';
 import { useDispatch } from '../../services/store';
-import { fetchIngredients } from '../../services/reducers/rootSlice';
+import {
+  checkUserAuth,
+  fetchIngredients
+} from '../../services/reducers/rootSlice';
 import '../../index.css';
 import styles from './app.module.css';
 
@@ -26,8 +29,12 @@ function AppContent() {
 
   // Загружаем ингредиенты при монтировании приложения
   useEffect(() => {
-    console.log('🚀 App: Вызываем fetchIngredients');
     dispatch(fetchIngredients());
+    // Проверяем авторизацию пользователя
+    const token = localStorage.getItem('refreshToken');
+    if (token) {
+      dispatch(checkUserAuth());
+    }
   }, [dispatch]);
 
   // Функция для закрытия модального окна
