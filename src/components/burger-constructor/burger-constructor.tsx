@@ -1,25 +1,50 @@
 import { FC, useMemo } from 'react';
-import { TConstructorIngredient } from '@utils-types';
+import { TConstructorIngredient, TOrder } from '@utils-types';
 import { BurgerConstructorUI } from '@ui';
+import { useDispatch, useSelector } from '../../services/store';
+import { sendOrder, closeOrderModal } from '../../services/reducers/rootSlice';
 
 export const BurgerConstructor: FC = () => {
-  /** TODO: взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems = {
-    bun: {
-      price: 0
-    },
-    ingredients: []
-  };
+  const dispatch = useDispatch();
 
-  const orderRequest = false;
+  // Получаем данные из Redux store
+  const { bun, ingredients } = useSelector((state) => state.burgerConstructor);
+  const {
+    loading: orderRequest,
+    order,
+    name,
+    orderNumber,
+    orderModalOpen
+  } = useSelector((state) => state.order);
 
-  const orderModalData = null;
+  // Формируем объект constructorItems на основе данных из хранилища
+  const constructorItems = useMemo(
+    () => ({
+      bun: bun,
+      ingredients: ingredients || []
+    }),
+    [bun, ingredients]
+  );
 
+  // Данные для модального окна заказа
+  // Используем полный объект order, который уже должен соответствовать типу TOrder
+  const orderModalData = useMemo(
+    () => (orderModalOpen && order ? order : null),
+    [orderModalOpen, order]
+  );
+
+  // Обработчик клика по кнопке заказа
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
+    dispatch(sendOrder());
   };
-  const closeOrderModal = () => {};
 
+  // Закрытие модального окна заказа
+  const handleCloseOrderModal = () => {
+    dispatch(closeOrderModal());
+  };
+
+  // Расчет общей стоимости заказа
   const price = useMemo(
     () =>
       (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
@@ -30,8 +55,6 @@ export const BurgerConstructor: FC = () => {
     [constructorItems]
   );
 
-  return null;
-
   return (
     <BurgerConstructorUI
       price={price}
@@ -39,7 +62,7 @@ export const BurgerConstructor: FC = () => {
       constructorItems={constructorItems}
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
-      closeOrderModal={closeOrderModal}
+      closeOrderModal={handleCloseOrderModal}
     />
   );
 };

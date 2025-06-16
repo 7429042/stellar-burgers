@@ -1,21 +1,19 @@
 import { FC, useMemo } from 'react';
-import { Preloader } from '../ui/preloader';
-import { OrderInfoUI } from '../ui/order-info';
+import { useParams } from 'react-router-dom';
+import { useSelector } from '../../services/store';
+import { Preloader } from '@ui';
+import { OrderInfoUI } from '@ui';
 import { TIngredient } from '@utils-types';
 
 export const OrderInfo: FC = () => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0
-  };
+  const { number } = useParams<{ number: string }>();
 
-  const ingredients: TIngredient[] = [];
+  // Получаем данные из Redux store
+  const ingredients = useSelector((state) => state.ingredients.items);
+  const orders = useSelector((state) => state.order?.orders || []);
+
+  // Находим заказ по номеру из URL
+  const orderData = orders.find((order) => order.number.toString() === number);
 
   /* Готовим данные для отображения */
   const orderInfo = useMemo(() => {
