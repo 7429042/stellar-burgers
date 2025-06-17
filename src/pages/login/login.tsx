@@ -1,7 +1,6 @@
 import { FC, SyntheticEvent, useState } from 'react';
 import { LoginUI } from '@ui-pages';
-import { useDispatch, useSelector } from '../../services/store';
-import { loginUser } from '../../services/reducers/rootSlice';
+import { useDispatch, useSelector, loginUser } from '@services';
 import { Navigate, useLocation } from 'react-router-dom';
 
 export const Login: FC = () => {
@@ -26,7 +25,6 @@ export const Login: FC = () => {
     }
   };
 
-  // Если пользователь уже авторизован, перенаправляем
   if (isAuthenticated) {
     const from = location.state?.from?.pathname || '/';
     return <Navigate to={from} replace />;

@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { ProfileMenuUI } from '@ui';
-import { logoutUser } from '../../services/reducers/rootSlice';
+import { logoutUser } from '@services';
 
 export const ProfileMenu = () => {
   const { pathname } = useLocation();

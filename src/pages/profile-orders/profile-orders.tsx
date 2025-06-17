@@ -1,7 +1,6 @@
 import { ProfileOrdersUI } from '@ui-pages';
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from '../../services/store';
-import { getUserOrders } from '../../services/reducers/rootSlice';
+import { useDispatch, useSelector, getUserOrders } from '@services';
 
 export const ProfileOrders = () => {
   const dispatch = useDispatch();

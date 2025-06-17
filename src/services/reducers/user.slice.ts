@@ -19,7 +19,6 @@ const userSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Login user
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -33,8 +32,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || ERROR_MESSAGES.LOGIN_ERROR;
       })
-
-      // Register user
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -48,15 +45,11 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || ERROR_MESSAGES.REGISTER_ERROR;
       })
-
-      // Logout user
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.isAuthenticated = false;
         state.orders = [];
       })
-
-      // Check user auth
       .addCase(checkUserAuth.pending, (state) => {
         state.isLoading = true;
       })
@@ -69,8 +62,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.isAuthenticated = false;
       })
-
-      // Update user
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -83,8 +74,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || ERROR_MESSAGES.UPDATE_ERROR;
       })
-
-      // Get user orders
       .addCase(getUserOrders.pending, (state) => {
         state.ordersLoading = true;
       })

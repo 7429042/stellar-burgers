@@ -1,5 +1,5 @@
 import { FC, useMemo } from 'react';
-import { useSelector } from '../../services/store';
+import { useSelector } from '@services';
 import { TOrder } from '@utils-types';
 import { FeedInfoUI } from '@ui';
 

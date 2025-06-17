@@ -13,11 +13,7 @@ import {
 } from '@pages';
 import { ProtectedRoute } from '../routes/ProtectedRoute';
 import { AppHeader, Modal, OrderInfo, IngredientDetails } from '@components';
-import { useDispatch } from '../../services/store';
-import {
-  checkUserAuth,
-  fetchIngredients
-} from '../../services/reducers/rootSlice';
+import { useDispatch, checkUserAuth, fetchIngredients } from '@services';
 import '../../index.css';
 import styles from './app.module.css';
 
@@ -41,7 +37,6 @@ const App = () => {
       <Routes>
         <Route path='/' element={<ConstructorPage />} />
         <Route path='/feed' element={<Feed />} />
-
         <Route
           path='/login'
           element={
@@ -74,7 +69,6 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-
         <Route
           path='/profile'
           element={
@@ -91,7 +85,6 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-
         <Route
           path='/ingredients/:id'
           element={
@@ -118,7 +111,6 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-
         <Route path='*' element={<NotFound404 />} />
       </Routes>
     </div>

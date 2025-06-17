@@ -1,13 +1,14 @@
 import { useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useSelector, useDispatch } from '../../services/store';
+import {
+  useSelector,
+  useDispatch,
+  getFeedOrders,
+  getUserOrders
+} from '@services';
 import { Preloader } from '@ui';
 import { OrderInfoUI } from '@ui';
 import { TIngredient } from '@utils-types';
-import {
-  getFeedOrders,
-  getUserOrders
-} from '../../services/reducers/rootSlice';
 
 export const OrderInfo = () => {
   const { number } = useParams<{ number: string }>();

@@ -1,7 +1,6 @@
 import { SyntheticEvent, useState } from 'react';
 import { RegisterUI } from '@ui-pages';
-import { useDispatch, useSelector } from '../../services/store';
-import { registerUser } from '../../services/reducers/rootSlice';
+import { useDispatch, useSelector, registerUser } from '@services';
 import { Navigate } from 'react-router-dom';
 
 export const Register = () => {

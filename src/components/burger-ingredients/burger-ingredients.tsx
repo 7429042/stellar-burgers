@@ -2,8 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { TTabMode } from '@utils-types';
 import { BurgerIngredientsUI } from '@ui';
-import { useSelector } from '../../services/store';
-import { selectIngredientCounts } from '../../services/reducers/rootSlice';
+import { useSelector, selectIngredientCounts } from '@services';
 
 export const BurgerIngredients = () => {
   const { buns, mains, sauces } = useSelector((state) => state.ingredients);

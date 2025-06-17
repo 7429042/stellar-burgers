@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TConstructorIngredient } from '@utils-types';
 import { BurgerConstructorUI } from '@ui';
-import { useDispatch, useSelector } from '../../services/store';
-import { sendOrder, closeOrderModal } from '../../services/reducers/rootSlice';
+import { useDispatch, useSelector } from '@services';
+import { sendOrder, closeOrderModal } from '@services';
 
 export const BurgerConstructor = () => {
   const dispatch = useDispatch();

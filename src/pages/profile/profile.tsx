@@ -1,7 +1,6 @@
 import { ProfileUI } from '@ui-pages';
 import { FC, SyntheticEvent, useEffect, useState } from 'react';
-import { useSelector, useDispatch } from '../../services/store';
-import { updateUser } from '../../services/reducers/rootSlice';
+import { useSelector, useDispatch, updateUser } from '@services';
 
 export const Profile: FC = () => {
   const dispatch = useDispatch();

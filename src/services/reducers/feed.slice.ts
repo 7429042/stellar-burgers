@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { INITIAL_STATES } from '../utils/constants';
 import { handleAsyncState, filterOrdersByStatus } from '../utils/helpers';
-import { getFeedOrders } from '../thunks/feed.thunks';
+import { getFeedOrders } from '@services';
 
 const feedSlice = createSlice({
   name: 'feed',

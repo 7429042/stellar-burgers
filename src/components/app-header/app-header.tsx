@@ -1,5 +1,5 @@
 import { AppHeaderUI } from '@ui';
-import { useSelector } from '../../services/store';
+import { useSelector } from '@services';
 
 export const AppHeader = () => {
   const { user } = useSelector((state) => state.user);
