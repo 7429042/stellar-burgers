@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TConstructorIngredient } from '@utils-types';
 import { BurgerConstructorUI } from '@ui';
 import { useDispatch, useSelector } from '../../services/store';
@@ -6,12 +7,14 @@ import { sendOrder, closeOrderModal } from '../../services/reducers/rootSlice';
 
 export const BurgerConstructor = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { bun, ingredients } = useSelector((state) => state.burgerConstructor);
   const {
     loading: orderRequest,
     order,
     orderModalOpen
   } = useSelector((state) => state.order);
+  const { isAuthenticated } = useSelector((state) => state.user);
 
   const constructorItems = useMemo(
     () => ({
@@ -28,6 +31,12 @@ export const BurgerConstructor = () => {
 
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
+
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
     dispatch(sendOrder());
   };
 

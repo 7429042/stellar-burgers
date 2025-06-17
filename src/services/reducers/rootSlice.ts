@@ -2,7 +2,8 @@ import {
   createSlice,
   createAsyncThunk,
   PayloadAction,
-  combineReducers
+  combineReducers,
+  createSelector
 } from '@reduxjs/toolkit';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -140,6 +141,13 @@ export const sendOrder = createAsyncThunk(
     try {
       const state = getState() as RootState;
       const { bun, ingredients } = state.burgerConstructor;
+      const { isAuthenticated } = state.user;
+
+      if (!isAuthenticated) {
+        return rejectWithValue(
+          'Для оформления заказа необходимо войти в систему'
+        );
+      }
 
       if (!bun) {
         return rejectWithValue('Необходимо добавить булку');
@@ -438,6 +446,23 @@ const feedSlice = createSlice({
       });
   }
 });
+export const selectIngredientCounts = createSelector(
+  (state: RootState) => state.burgerConstructor.bun,
+  (state: RootState) => state.burgerConstructor.ingredients,
+  (bun, ingredients) => {
+    const counts: { [key: string]: number } = {};
+
+    if (bun) {
+      counts[bun._id] = 2;
+    }
+
+    ingredients.forEach((ingredient) => {
+      counts[ingredient._id] = (counts[ingredient._id] || 0) + 1;
+    });
+
+    return counts;
+  }
+);
 
 export const { setCurrentTab } = ingredientsSlice.actions;
 export const { clearError } = userSlice.actions;

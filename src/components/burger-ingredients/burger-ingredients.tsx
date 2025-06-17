@@ -3,9 +3,11 @@ import { useInView } from 'react-intersection-observer';
 import { TTabMode } from '@utils-types';
 import { BurgerIngredientsUI } from '@ui';
 import { useSelector } from '../../services/store';
+import { selectIngredientCounts } from '../../services/reducers/rootSlice';
 
 export const BurgerIngredients = () => {
   const { buns, mains, sauces } = useSelector((state) => state.ingredients);
+  const ingredientCounts = useSelector(selectIngredientCounts);
 
   const [currentTab, setCurrentTab] = useState<TTabMode>('bun');
   const titleBunRef = useRef<HTMLHeadingElement>(null);
@@ -49,6 +51,7 @@ export const BurgerIngredients = () => {
       mainsRef={mainsRef}
       saucesRef={saucesRef}
       onTabClick={onTabClick}
+      ingredientCounts={ingredientCounts}
     />
   );
 };
