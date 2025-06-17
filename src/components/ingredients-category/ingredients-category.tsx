@@ -10,7 +10,6 @@ export const IngredientsCategory = forwardRef<
   const ingredientsCounters = useMemo(() => {
     const counters: { [key: string]: number } = {};
 
-    // Проверяем, что ingredients существует и является массивом
     if (!ingredients || !Array.isArray(ingredients)) {
       return counters;
     }

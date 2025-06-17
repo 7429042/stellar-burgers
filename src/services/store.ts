@@ -6,7 +6,7 @@ import {
   useSelector as selectorHook
 } from 'react-redux';
 
-import { rootReducer, RootState } from './reducers/rootSlice'; // Обновлено имя файла с burgerSlice на rootSlice
+import { rootReducer, RootState } from './reducers/rootSlice';
 
 const store = configureStore({
   reducer: rootReducer,

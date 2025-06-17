@@ -1,12 +1,11 @@
 import { ProfileOrdersUI } from '@ui-pages';
-import { TOrder } from '@utils-types';
-import { FC, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from '../../services/store';
 import { getUserOrders } from '../../services/reducers/rootSlice';
 
-export const ProfileOrders: FC = () => {
+export const ProfileOrders = () => {
   const dispatch = useDispatch();
-  const { orders, ordersLoading } = useSelector((state) => state.user);
+  const { orders } = useSelector((state) => state.user);
 
   useEffect(() => {
     dispatch(getUserOrders());

@@ -1,21 +1,53 @@
-import { FC, useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useSelector } from '../../services/store';
+import { useSelector, useDispatch } from '../../services/store';
 import { Preloader } from '@ui';
 import { OrderInfoUI } from '@ui';
 import { TIngredient } from '@utils-types';
+import {
+  getFeedOrders,
+  getUserOrders
+} from '../../services/reducers/rootSlice';
 
-export const OrderInfo: FC = () => {
+export const OrderInfo = () => {
   const { number } = useParams<{ number: string }>();
+  const dispatch = useDispatch();
 
-  // Получаем данные из Redux store
   const ingredients = useSelector((state) => state.ingredients.items);
-  const orders = useSelector((state) => state.order?.orders || []);
+  const feedOrders = useSelector((state) => state.feed.orders);
+  const userOrders = useSelector((state) => state.user.orders);
+  const orderStateOrders = useSelector((state) => state.order?.orders || []);
+  const isAuthenticated = useSelector((state) => state.user.isAuthenticated);
+  const feedLoading = useSelector((state) => state.feed.loading);
+  const userOrdersLoading = useSelector((state) => state.user.ordersLoading);
 
-  // Находим заказ по номеру из URL
-  const orderData = orders.find((order) => order.number.toString() === number);
+  const allOrders = useMemo(
+    () => [...feedOrders, ...userOrders, ...orderStateOrders],
+    [feedOrders, userOrders, orderStateOrders]
+  );
 
-  /* Готовим данные для отображения */
+  const orderData = useMemo(
+    () => allOrders.find((order) => order.number.toString() === number),
+    [allOrders, number]
+  );
+
+  useEffect(() => {
+    if (feedOrders.length === 0 && !feedLoading) {
+      dispatch(getFeedOrders());
+    }
+
+    if (isAuthenticated && userOrders.length === 0 && !userOrdersLoading) {
+      dispatch(getUserOrders());
+    }
+  }, [
+    dispatch,
+    feedOrders.length,
+    userOrders.length,
+    isAuthenticated,
+    feedLoading,
+    userOrdersLoading
+  ]);
+
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 
@@ -30,15 +62,11 @@ export const OrderInfo: FC = () => {
         if (!acc[item]) {
           const ingredient = ingredients.find((ing) => ing._id === item);
           if (ingredient) {
-            acc[item] = {
-              ...ingredient,
-              count: 1
-            };
+            acc[item] = { ...ingredient, count: 1 };
           }
         } else {
           acc[item].count++;
         }
-
         return acc;
       },
       {}
@@ -49,13 +77,12 @@ export const OrderInfo: FC = () => {
       0
     );
 
-    return {
-      ...orderData,
-      ingredientsInfo,
-      date,
-      total
-    };
+    return { ...orderData, ingredientsInfo, date, total };
   }, [orderData, ingredients]);
+
+  if (feedLoading || userOrdersLoading || !ingredients.length) {
+    return <Preloader />;
+  }
 
   if (!orderInfo) {
     return <Preloader />;

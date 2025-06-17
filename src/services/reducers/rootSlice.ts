@@ -35,7 +35,6 @@ export type RootState = {
   feed: FeedState;
 };
 
-//Ингредиенты
 interface IngredientsState {
   items: TIngredient[];
   buns: TIngredient[];
@@ -44,6 +43,40 @@ interface IngredientsState {
   loading: boolean;
   error: string | null;
   currentTab: TTabMode;
+}
+
+interface ConstructorState {
+  bun: TIngredient | null;
+  ingredients: TConstructorIngredient[];
+}
+
+interface OrderState {
+  order: TOrder | null;
+  orders: TOrder[];
+  name: string | null;
+  orderNumber: number | null;
+  loading: boolean;
+  error: string | null;
+  orderModalOpen: boolean;
+}
+
+interface UserState {
+  user: TUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+  orders: TOrder[];
+  ordersLoading: boolean;
+}
+
+interface FeedState {
+  orders: TOrder[];
+  total: number;
+  totalToday: number;
+  loading: boolean;
+  error: string | null;
+  pendingOrders: TOrder[];
+  doneOrders: TOrder[];
 }
 
 const ingredientsInitialState: IngredientsState = {
@@ -56,27 +89,10 @@ const ingredientsInitialState: IngredientsState = {
   currentTab: 'bun'
 };
 
-//Конструктор
-interface ConstructorState {
-  bun: TIngredient | null;
-  ingredients: TConstructorIngredient[];
-}
-
 const constructorInitialState: ConstructorState = {
   bun: null,
   ingredients: []
 };
-
-//Заказ
-interface OrderState {
-  order: TOrder | null;
-  orders: TOrder[]; // Добавляем массив всех заказов
-  name: string | null;
-  orderNumber: number | null;
-  loading: boolean;
-  error: string | null;
-  orderModalOpen: boolean;
-}
 
 const orderInitialState: OrderState = {
   order: null,
@@ -88,16 +104,6 @@ const orderInitialState: OrderState = {
   orderModalOpen: false
 };
 
-//Пользователь
-interface UserState {
-  user: TUser | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  error: string | null;
-  orders: TOrder[];
-  ordersLoading: boolean;
-}
-
 const userInitialState: UserState = {
   user: null,
   isAuthenticated: false,
@@ -107,24 +113,16 @@ const userInitialState: UserState = {
   ordersLoading: false
 };
 
-// Добавляем состояние для ленты заказов
-interface FeedState {
-  orders: TOrder[];
-  total: number;
-  totalToday: number;
-  loading: boolean;
-  error: string | null;
-}
-
 const feedInitialState: FeedState = {
   orders: [],
   total: 0,
   totalToday: 0,
   loading: false,
-  error: null
+  error: null,
+  pendingOrders: [],
+  doneOrders: []
 };
 
-//Получение ингредиентов
 export const fetchIngredients = createAsyncThunk(
   'ingredients/fetchIngredients',
   async (_, { rejectWithValue }) => {
@@ -136,13 +134,12 @@ export const fetchIngredients = createAsyncThunk(
   }
 );
 
-//Thunk для отправки заказа
 export const sendOrder = createAsyncThunk(
   'order/sendOrder',
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState() as RootState;
-      const { bun, ingredients } = state.burgerConstructor; // Изменено
+      const { bun, ingredients } = state.burgerConstructor;
 
       if (!bun) {
         return rejectWithValue('Необходимо добавить булку');
@@ -161,7 +158,6 @@ export const sendOrder = createAsyncThunk(
   }
 );
 
-//Логин пользователя
 export const loginUser = createAsyncThunk(
   'user/login',
   async (data: TLoginData) => {
@@ -172,7 +168,6 @@ export const loginUser = createAsyncThunk(
   }
 );
 
-// Регистрация пользователя
 export const registerUser = createAsyncThunk(
   'user/register',
   async (data: TRegisterData) => {
@@ -183,20 +178,17 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// Выход пользователя
 export const logoutUser = createAsyncThunk('user/logout', async () => {
   await logoutApi();
   localStorage.removeItem('refreshToken');
   setCookie('accessToken', '');
 });
 
-// Проверка авторизации при загрузке
 export const checkUserAuth = createAsyncThunk('user/checkAuth', async () => {
   const response = await getUserApi();
   return response.user;
 });
 
-// Обновление данных пользователя
 export const updateUser = createAsyncThunk(
   'user/update',
   async (userData: Partial<TRegisterData>) => {
@@ -205,25 +197,23 @@ export const updateUser = createAsyncThunk(
   }
 );
 
-// Получение заказов пользователя
 export const getUserOrders = createAsyncThunk('user/getOrders', async () => {
-  const [orders] = await Promise.all([getOrdersApi()]);
+  const orders = await getOrdersApi();
   return orders;
 });
 
-// Добавляем thunk для получения ленты заказов
 export const getFeedOrders = createAsyncThunk(
   'feed/getFeedOrders',
   async (_, { rejectWithValue }) => {
     try {
-      return await getFeedsApi();
+      const data = await getFeedsApi();
+      return data;
     } catch (error) {
       return rejectWithValue('Не удалось загрузить ленту заказов');
     }
   }
 );
 
-//Слайс ингредиентов
 const ingredientsSlice = createSlice({
   name: 'ingredients',
   initialState: ingredientsInitialState,
@@ -243,7 +233,6 @@ const ingredientsSlice = createSlice({
         (state, action: PayloadAction<TIngredient[]>) => {
           state.loading = false;
           state.items = action.payload;
-
           state.buns = action.payload.filter((item) => item.type === 'bun');
           state.mains = action.payload.filter((item) => item.type === 'main');
           state.sauces = action.payload.filter((item) => item.type === 'sauce');
@@ -257,50 +246,23 @@ const ingredientsSlice = createSlice({
 });
 
 const constructorSlice = createSlice({
-  name: 'burgerConstructor', // Изменено имя
+  name: 'burgerConstructor',
   initialState: constructorInitialState,
   reducers: {
     addIngredient: (state, action: PayloadAction<TIngredient>) => {
       const ingredient = action.payload;
 
-      // ОТЛАДКА: Логируем добавление ингредиента
-      console.log('🔥 addIngredient action вызван:', {
-        ingredientName: ingredient.name,
-        ingredientId: ingredient._id,
-        ingredientType: ingredient.type
-      });
-
       if (ingredient.type === 'bun') {
-        console.log('🍞 Добавляем булку:', ingredient.name);
         state.bun = ingredient;
       } else {
-        const newId = uuidv4();
         const newIngredient = {
           ...ingredient,
-          id: newId
+          id: uuidv4()
         };
-
-        console.log('🥬 Добавляем ингредиент в конструктор:', {
-          originalId: ingredient._id,
-          newUniqueId: newId,
-          name: ingredient.name,
-          currentConstructorLength: state.ingredients.length
-        });
-
         state.ingredients.push(newIngredient);
-
-        console.log('📋 Состояние конструктора после добавления:', {
-          totalIngredients: state.ingredients.length,
-          allIngredients: state.ingredients.map((item) => ({
-            id: item.id,
-            name: item.name,
-            originalId: item._id
-          }))
-        });
       }
     },
     removeIngredient: (state, action: PayloadAction<string>) => {
-      console.log('🗑️ Удаляем ингредиент с id:', action.payload);
       state.ingredients = state.ingredients.filter(
         (item) => item.id !== action.payload
       );
@@ -311,7 +273,6 @@ const constructorSlice = createSlice({
     ) => {
       const { dragIndex, hoverIndex } = action.payload;
       const dragItem = state.ingredients[dragIndex];
-
       state.ingredients.splice(dragIndex, 1);
       state.ingredients.splice(hoverIndex, 0, dragItem);
     },
@@ -328,7 +289,6 @@ const constructorSlice = createSlice({
   }
 });
 
-// Слайс заказа
 const orderSlice = createSlice({
   name: 'order',
   initialState: orderInitialState,
@@ -342,7 +302,6 @@ const orderSlice = createSlice({
       state.order = null;
       state.name = null;
     },
-    // Добавляем reducer для установки списка заказов
     setOrders: (state, action: PayloadAction<TOrder[]>) => {
       state.orders = action.payload;
     }
@@ -361,8 +320,6 @@ const orderSlice = createSlice({
           state.name = action.payload.name;
           state.orderNumber = action.payload.order.number;
           state.orderModalOpen = true;
-
-          // Добавляем новый заказ в список заказов
           state.orders.push(action.payload.order);
         }
       )
@@ -373,7 +330,6 @@ const orderSlice = createSlice({
   }
 });
 
-//Slice для пользователя
 const userSlice = createSlice({
   name: 'user',
   initialState: userInitialState,
@@ -384,7 +340,6 @@ const userSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Login
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -398,7 +353,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || 'Ошибка входа';
       })
-      // Register
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -412,13 +366,11 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || 'Ошибка регистрации';
       })
-      // Logout
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.isAuthenticated = false;
         state.orders = [];
       })
-      // Check auth
       .addCase(checkUserAuth.pending, (state) => {
         state.isLoading = true;
       })
@@ -431,7 +383,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.isAuthenticated = false;
       })
-      // Update user
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -444,7 +395,6 @@ const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || 'Ошибка обновления профиля';
       })
-      // Get user orders
       .addCase(getUserOrders.pending, (state) => {
         state.ordersLoading = true;
       })
@@ -459,7 +409,6 @@ const userSlice = createSlice({
   }
 });
 
-// Добавляем slice для ленты заказов
 const feedSlice = createSlice({
   name: 'feed',
   initialState: feedInitialState,
@@ -475,6 +424,13 @@ const feedSlice = createSlice({
         state.orders = action.payload.orders;
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
+
+        state.pendingOrders = action.payload.orders.filter(
+          (order) => order.status === 'pending' || order.status === 'created'
+        );
+        state.doneOrders = action.payload.orders.filter(
+          (order) => order.status === 'done'
+        );
       })
       .addCase(getFeedOrders.rejected, (state, action) => {
         state.loading = false;
@@ -483,7 +439,6 @@ const feedSlice = createSlice({
   }
 });
 
-//Экспорт экшенов
 export const { setCurrentTab } = ingredientsSlice.actions;
 export const { clearError } = userSlice.actions;
 export const {
@@ -497,7 +452,7 @@ export const { openOrderModal, closeOrderModal, setOrders } =
 
 export const rootReducer = combineReducers({
   ingredients: ingredientsSlice.reducer,
-  burgerConstructor: constructorSlice.reducer, // Изменено
+  burgerConstructor: constructorSlice.reducer,
   order: orderSlice.reducer,
   user: userSlice.reducer,
   feed: feedSlice.reducer

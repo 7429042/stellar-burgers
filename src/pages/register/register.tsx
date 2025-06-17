@@ -1,10 +1,10 @@
-import { FC, SyntheticEvent, useState } from 'react';
+import { SyntheticEvent, useState } from 'react';
 import { RegisterUI } from '@ui-pages';
 import { useDispatch, useSelector } from '../../services/store';
 import { registerUser } from '../../services/reducers/rootSlice';
 import { Navigate } from 'react-router-dom';
 
-export const Register: FC = () => {
+export const Register = () => {
   const dispatch = useDispatch();
   const { isLoading, error, isAuthenticated } = useSelector(
     (state) => state.user
@@ -20,7 +20,6 @@ export const Register: FC = () => {
     if (isLoading) return;
 
     try {
-      // Передаем name в API, но локально используем userName
       await dispatch(
         registerUser({ name: userName, email, password })
       ).unwrap();
