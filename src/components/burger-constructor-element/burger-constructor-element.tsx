@@ -1,8 +1,7 @@
 import { memo } from 'react';
 import { BurgerConstructorElementUI } from '@ui';
 import { BurgerConstructorElementProps } from './type';
-import { useDispatch } from '@services';
-import { moveIngredient, removeIngredient } from '@services';
+import { useDispatch, moveIngredient, removeIngredient } from '@services';
 
 export const BurgerConstructorElement = memo<BurgerConstructorElementProps>(
   ({ ingredient, index, totalItems }) => {

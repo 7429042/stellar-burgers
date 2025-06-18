@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useDispatch } from '@services';
-import { addIngredient } from '@services';
+import { useDispatch, addIngredient } from '@services';
 import { BurgerIngredientUI } from '@ui';
 import { TBurgerIngredientProps } from './type';
 

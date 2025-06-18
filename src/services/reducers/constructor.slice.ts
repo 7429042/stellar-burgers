@@ -4,22 +4,30 @@ import { TIngredient } from '@utils-types';
 import { INITIAL_STATES } from '../utils/constants';
 import { sendOrder } from '../thunks/order.thunks';
 
+export type TConstructorIngredient = TIngredient & {
+  id: string;
+};
+
 const constructorSlice = createSlice({
   name: 'burgerConstructor',
   initialState: INITIAL_STATES.constructor,
   reducers: {
-    addIngredient: (state, action: PayloadAction<TIngredient>) => {
-      const ingredient = action.payload;
+    addIngredient: {
+      reducer: (state, action: PayloadAction<TConstructorIngredient>) => {
+        const ingredient = action.payload;
 
-      if (ingredient.type === 'bun') {
-        state.bun = ingredient;
-      } else {
-        const newIngredient = {
+        if (ingredient.type === 'bun') {
+          state.bun = ingredient;
+        } else {
+          state.ingredients.push(ingredient);
+        }
+      },
+      prepare: (ingredient: TIngredient) => ({
+        payload: {
           ...ingredient,
           id: uuidv4()
-        };
-        state.ingredients.push(newIngredient);
-      }
+        }
+      })
     },
     removeIngredient: (state, action: PayloadAction<string>) => {
       state.ingredients = state.ingredients.filter(
