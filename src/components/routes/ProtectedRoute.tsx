@@ -14,16 +14,23 @@ export const ProtectedRoute = ({
   const location = useLocation();
   const { isAuthenticated, isLoading } = useSelector((state) => state.user);
 
-  if (isLoading) {
+  const hasToken = !!localStorage.getItem('refreshToken');
+
+  if (isLoading && !hasToken) {
     return <div>Загрузка...</div>;
   }
 
-  if (anonymous && isAuthenticated) {
-    return <Navigate to='/' replace />;
+  if (anonymous && (isAuthenticated || hasToken)) {
+    const from = location.state?.from?.pathname || '/';
+    return <Navigate to={from} replace />;
   }
 
-  if (!anonymous && !isAuthenticated) {
+  if (!anonymous && !isAuthenticated && !hasToken) {
     return <Navigate to='/login' state={{ from: location }} replace />;
+  }
+
+  if (!anonymous && hasToken && isLoading && !isAuthenticated) {
+    return <div>Проверка авторизации...</div>;
   }
 
   return children;
