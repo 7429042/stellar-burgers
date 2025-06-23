@@ -1,14 +1,17 @@
-import { FC, memo } from 'react';
+import { memo } from 'react';
 import { useLocation } from 'react-router-dom';
-
+import { useDispatch, addIngredient } from '@services';
 import { BurgerIngredientUI } from '@ui';
 import { TBurgerIngredientProps } from './type';
 
-export const BurgerIngredient: FC<TBurgerIngredientProps> = memo(
+export const BurgerIngredient = memo<TBurgerIngredientProps>(
   ({ ingredient, count }) => {
     const location = useLocation();
+    const dispatch = useDispatch();
 
-    const handleAdd = () => {};
+    const handleAdd = () => {
+      dispatch(addIngredient(ingredient));
+    };
 
     return (
       <BurgerIngredientUI

@@ -1,24 +1,48 @@
-import { FC, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TConstructorIngredient } from '@utils-types';
 import { BurgerConstructorUI } from '@ui';
+import { useDispatch, useSelector } from '@services';
+import { sendOrder, closeOrderModal } from '@services';
 
-export const BurgerConstructor: FC = () => {
-  /** TODO: взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems = {
-    bun: {
-      price: 0
-    },
-    ingredients: []
-  };
+export const BurgerConstructor = () => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { bun, ingredients } = useSelector((state) => state.burgerConstructor);
+  const {
+    loading: orderRequest,
+    order,
+    orderModalOpen
+  } = useSelector((state) => state.order);
+  const { isAuthenticated } = useSelector((state) => state.user);
 
-  const orderRequest = false;
+  const constructorItems = useMemo(
+    () => ({
+      bun,
+      ingredients: ingredients || []
+    }),
+    [bun, ingredients]
+  );
 
-  const orderModalData = null;
+  const orderModalData = useMemo(
+    () => (orderModalOpen && order ? order : null),
+    [orderModalOpen, order]
+  );
 
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
+
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    dispatch(sendOrder());
   };
-  const closeOrderModal = () => {};
+
+  const handleCloseOrderModal = () => {
+    dispatch(closeOrderModal());
+  };
 
   const price = useMemo(
     () =>
@@ -30,8 +54,6 @@ export const BurgerConstructor: FC = () => {
     [constructorItems]
   );
 
-  return null;
-
   return (
     <BurgerConstructorUI
       price={price}
@@ -39,7 +61,7 @@ export const BurgerConstructor: FC = () => {
       constructorItems={constructorItems}
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
-      closeOrderModal={closeOrderModal}
+      closeOrderModal={handleCloseOrderModal}
     />
   );
 };
