@@ -1,20 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
-import ingredientsReducer from '../reducers/ingredients.slice';
-import constructorReducer, {
-  addIngredient
-} from '../reducers/constructor.slice';
-import userReducer from '../reducers/user.slice';
-import orderReducer from '../reducers/order.slice';
-import feedReducer from '../reducers/feed.slice';
-import { testIngredients, testOrders, user } from './mocks';
-
-const rootReducer = {
-  ingredients: ingredientsReducer,
-  burgerConstructor: constructorReducer,
-  feed: feedReducer,
-  user: userReducer,
-  order: orderReducer
-};
+import { rootReducer, addIngredient } from '@services';
+import { testIngredients, user } from './mocks';
 
 describe('rootSlice', () => {
   let store: any;
@@ -85,5 +71,41 @@ describe('rootSlice', () => {
   it('сериализация состояния', () => {
     const state = store.getState();
     expect(() => JSON.stringify(state)).not.toThrow();
+  });
+
+  it('должен возвращать начальное состояние при вызове с неизвестным экшеном', () => {
+    const fakeAction = { type: 'UNKNOWN_ACTION' };
+    const state = rootReducer(undefined, fakeAction);
+
+    expect(state).toHaveProperty('ingredients');
+    expect(state).toHaveProperty('burgerConstructor');
+    expect(state).toHaveProperty('feed');
+    expect(state).toHaveProperty('user');
+    expect(state).toHaveProperty('order');
+
+    expect(Array.isArray(state.ingredients.items)).toBe(true);
+    expect(state.ingredients.items).toHaveLength(0);
+    expect(state.burgerConstructor.bun).toBeNull();
+    expect(state.burgerConstructor.ingredients).toEqual([]);
+    expect(state.user.isAuthenticated).toBe(false);
+    expect(state.user.user).toBeNull();
+    expect(state.order.order).toBeNull();
+    expect(state.order.loading).toBe(false);
+  });
+
+  it('не должен мутировать существующее состояние при неизвестном экшене', () => {
+    const initialState = store.getState();
+    const fakeAction = { type: 'UNKNOWN_ACTION' };
+
+    store.dispatch(fakeAction);
+    const stateAfter = store.getState();
+
+    expect(stateAfter).toEqual(initialState);
+
+    expect(stateAfter.ingredients).toBe(initialState.ingredients);
+    expect(stateAfter.burgerConstructor).toBe(initialState.burgerConstructor);
+    expect(stateAfter.feed).toBe(initialState.feed);
+    expect(stateAfter.user).toBe(initialState.user);
+    expect(stateAfter.order).toBe(initialState.order);
   });
 });
