@@ -6,7 +6,8 @@ import {
   setupBurgerConstructor,
   clearTestData,
   addIngredientToConstructor,
-  checkConstructorState
+  checkConstructorState,
+  getIngredientPrice
 } from '../shared/test-helpers';
 
 describe('Конструктор бургера - Базовая функциональность', () => {
@@ -62,6 +63,46 @@ describe('Конструктор бургера - Базовая функцио�
         cy.log('Элемент цены не найден, пропускаем проверку');
       }
     });
+  });
+
+  it('должен позволять добавлять ингредиенты в конструктор', () => {
+    // Проверяем начальное состояние
+    checkConstructorState({ isEmpty: true });
+
+    // Добавляем булку
+    addIngredientToConstructor('bun');
+
+    // Проверяем, что булка добавилась
+    checkConstructorState({ hasBun: true });
+
+    // Добавляем начинку
+    addIngredientToConstructor('main');
+
+    // Проверяем, что начинка добавилась
+    checkConstructorState({
+      hasBun: true,
+      hasFillings: true
+    });
+  });
+
+  it('должен корректно работать с ценами ингредиентов', () => {
+    // Получаем цену первого ингредиента
+    cy.get('@ingredientsList')
+      .first()
+      .within(() => {
+        cy.get('p')
+          .first()
+          .invoke('text')
+          .then((ingredientName) => {
+            getIngredientPrice(ingredientName.trim());
+
+            // Проверяем, что цена была получена
+            cy.get('@ingredientPrice').then((price) => {
+              expect(price).to.be.a('number');
+              expect(price).to.be.greaterThan(0);
+            });
+          });
+      });
   });
 
   describe('UI компоненты', () => {

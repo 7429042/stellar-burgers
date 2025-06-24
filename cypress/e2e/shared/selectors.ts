@@ -20,7 +20,8 @@ export const SELECTORS = {
     price: 'p:contains("₽")'
   },
   constructor: {
-    section: '[data-testid="constructor"], section, div[class*="constructor"]',
+    // Более специфичный селектор для конструктора бургера
+    section: '[data-testid="constructor"], [class*="burger_constructor"], section[class*="constructor"]',
     bunTop: '[data-testid="bun-top"], .constructor__bun-top, div[class*="bun"]',
     bunBottom:
       '[data-testid="bun-bottom"], .constructor__bun-bottom, div[class*="bun"]',
@@ -31,7 +32,11 @@ export const SELECTORS = {
     price:
       '[data-testid="total-price"], [data-testid="price"], p:contains("₽"), span:contains("₽"), div:contains("₽"), *:contains("₽")',
     emptyBun: ':contains("Выберите булки")',
-    emptyFilling: ':contains("Выберите начинку")'
+    emptyFilling: ':contains("Выберите начинку")',
+    // Добавляем селекторы для элементов из BurgerConstructorUI
+    elementDiv: '[class*="element"]',
+    noBunsDiv: '[class*="noBuns"]',
+    elementsUl: '[class*="elements"]'
   },
   modal: {
     container: '[data-testid="modal"], [role="dialog"], div[class*="modal"]',
