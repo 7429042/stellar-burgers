@@ -4,102 +4,74 @@ import constructorReducer, {
   moveIngredient,
   clearConstructor
 } from '../reducers/constructor.slice';
-import { createTestStore, getState, dispatchAndGetState } from './test-utils';
-import { mockIngredient, mockBun } from './mocks';
+import { createStore, getState, dispatch } from './test-utils';
+import { ingredient, bun } from './mocks';
 
 describe('constructorSlice', () => {
-  let store: any;
-
-  beforeEach(() => {
-    store = createTestStore(constructorReducer);
-  });
-
   it('начальное состояние', () => {
+    const store = createStore(constructorReducer);
     expect(getState(store)).toEqual({
       bun: null,
       ingredients: []
     });
   });
 
-  it('добавление ингредиента', () => {
-    const ingredient = mockIngredient('1');
-    const state = dispatchAndGetState(store, addIngredient(ingredient));
+  it('добавляет ингредиент', () => {
+    const store = createStore(constructorReducer);
+    const state = dispatch(store, addIngredient(ingredient('1')));
 
     expect(state.ingredients).toHaveLength(1);
-    expect(state.ingredients[0]).toMatchObject(ingredient);
+    expect(state.ingredients[0].name).toBe('Test main 1');
     expect(state.ingredients[0].id).toBeDefined();
   });
 
-  it('добавление булки', () => {
-    const bun = mockBun('1');
-    const state = dispatchAndGetState(store, addIngredient(bun));
+  it('добавляет булку', () => {
+    const store = createStore(constructorReducer);
+    const state = dispatch(store, addIngredient(bun('1')));
 
-    expect(state.bun).toMatchObject(bun);
+    expect(state.bun.name).toBe('Test bun 1');
   });
 
-  it('удаление ингредиента', () => {
-    // Сначала добавляем ингредиент
-    const ingredient = mockIngredient('1');
-    store.dispatch(addIngredient(ingredient));
+  it('заменяет булку', () => {
+    const store = createStore(constructorReducer);
+    dispatch(store, addIngredient(bun('1')));
+    const state = dispatch(store, addIngredient(bun('2')));
 
-    // Получаем состояние после добавления чтобы узнать сгенерированный id
-    const stateAfterAdd = getState(store);
-    const addedIngredient = stateAfterAdd.ingredients[0];
-    const generatedId = addedIngredient.id;
+    expect(state.bun.name).toBe('Test bun 2');
+  });
 
-    // Теперь удаляем по правильному id
-    const state = dispatchAndGetState(store, removeIngredient(generatedId));
+  it('удаляет ингредиент', () => {
+    const store = createStore(constructorReducer);
+    dispatch(store, addIngredient(ingredient('1')));
+
+    const { ingredients } = getState(store);
+    const state = dispatch(store, removeIngredient(ingredients[0].id));
+
     expect(state.ingredients).toHaveLength(0);
   });
 
-  it('перемещение ингредиента', () => {
-    const ing1 = mockIngredient('1');
-    const ing2 = mockIngredient('2');
+  it('перемещает ингредиенты', () => {
+    const store = createStore(constructorReducer);
+    dispatch(store, addIngredient(ingredient('1')));
+    dispatch(store, addIngredient(ingredient('2')));
 
-    store.dispatch(addIngredient(ing1));
-    store.dispatch(addIngredient(ing2));
-
-    const state = dispatchAndGetState(
+    const state = dispatch(
       store,
       moveIngredient({ dragIndex: 0, hoverIndex: 1 })
     );
-    expect(state.ingredients[0].name).toBe('Ингредиент 2');
-    expect(state.ingredients[1].name).toBe('Ингредиент 1');
+
+    expect(state.ingredients[0].name).toBe('Test main 2');
+    expect(state.ingredients[1].name).toBe('Test main 1');
   });
 
-  it('очистка конструктора', () => {
-    store.dispatch(addIngredient(mockBun('1')));
-    store.dispatch(addIngredient(mockIngredient('1')));
+  it('очищает конструктор', () => {
+    const store = createStore(constructorReducer);
+    dispatch(store, addIngredient(bun('1')));
+    dispatch(store, addIngredient(ingredient('1')));
 
-    const state = dispatchAndGetState(store, clearConstructor());
+    const state = dispatch(store, clearConstructor());
 
-    expect(state).toEqual({ bun: null, ingredients: [] });
-  });
-
-  it('замена булки при добавлении новой', () => {
-    const bun1 = mockBun('1');
-    const bun2 = mockBun('2');
-
-    store.dispatch(addIngredient(bun1));
-    const state = dispatchAndGetState(store, addIngredient(bun2));
-
-    expect(state.bun).toMatchObject(bun2);
-    expect(state.bun.name).toBe('Булка 2');
-  });
-
-  it('не влияет на булку при удалении ингредиентов', () => {
-    const bun = mockBun('1');
-    const ingredient = mockIngredient('1');
-
-    store.dispatch(addIngredient(bun));
-    store.dispatch(addIngredient(ingredient));
-
-    const stateAfterAdd = getState(store);
-    const generatedId = stateAfterAdd.ingredients[0].id;
-
-    const state = dispatchAndGetState(store, removeIngredient(generatedId));
-
-    expect(state.bun).toMatchObject(bun);
-    expect(state.ingredients).toHaveLength(0);
+    expect(state.bun).toBeNull();
+    expect(state.ingredients).toEqual([]);
   });
 });

@@ -9,20 +9,20 @@ jest.mock('../utils/helpers', () => ({
     },
     rejected: (state: any, action: any) => {
       state.loading = false;
-      state.error = action.payload || action.error?.message || 'Произошла ошибка';
+      state.error = action.error?.message || 'Произошла ошибка';
     }
   },
-  categorizeIngredients: jest.fn((ingredients: any[]) => ({
+  categorizeIngredients: (ingredients: any[]) => ({
     buns: ingredients.filter((item) => item.type === 'bun'),
     mains: ingredients.filter((item) => item.type === 'main'),
     sauces: ingredients.filter((item) => item.type === 'sauce')
-  })),
-  filterOrdersByStatus: jest.fn((orders: any[]) => ({
+  }),
+  filterOrdersByStatus: (orders: any[]) => ({
     pendingOrders: orders.filter(
       (order) => order.status === 'pending' || order.status === 'created'
     ),
     doneOrders: orders.filter((order) => order.status === 'done')
-  })),
+  }),
   setAuthTokens: jest.fn(),
   clearAuthTokens: jest.fn()
 }));
@@ -48,7 +48,7 @@ jest.mock('@api', () => ({
   getOrderByNumberApi: jest.fn()
 }));
 
-// Глобальные моки для browser APIs
+// localStorage мок
 Object.defineProperty(window, 'localStorage', {
   value: {
     getItem: jest.fn(() => null),
@@ -59,14 +59,11 @@ Object.defineProperty(window, 'localStorage', {
   writable: true
 });
 
-// Мок для WebSocket
-global.WebSocket = jest.fn(() => ({
-  close: jest.fn(),
-  send: jest.fn(),
-  addEventListener: jest.fn(),
-  removeEventListener: jest.fn(),
-  readyState: 1
-})) as any;
-
-// Устанавливаем переменные окружения для тестов
-process.env.BURGER_API_URL = 'https://norma.nomoreparties.space/api';
+// WebSocket мок
+// global.WebSocket = jest.fn(() => ({
+//   close: jest.fn(),
+//   send: jest.fn(),
+//   addEventListener: jest.fn(),
+//   removeEventListener: jest.fn(),
+//   readyState: 1
+// })) as any;
