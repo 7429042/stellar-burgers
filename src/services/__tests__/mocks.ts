@@ -32,7 +32,6 @@ export const order = (id: string, status = 'done'): TOrder => ({
   updatedAt: '2024-01-01T00:00:00.000Z'
 });
 
-// Готовые наборы данных для переиспользования
 export const testIngredients = [
   ingredient('1', 'main'),
   ingredient('2', 'sauce'),

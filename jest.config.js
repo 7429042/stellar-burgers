@@ -16,22 +16,18 @@ module.exports = {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy'
   },
 
-  // Исключаем вспомогательные файлы из тестирования
   testPathIgnorePatterns: [
     '<rootDir>/cypress/',
     '<rootDir>/src/services/__tests__/helpers/'
   ],
 
-  // Указываем паттерн для тестовых файлов
   testMatch: [
     '**/__tests__/**/*.test.(ts|tsx|js)',
     '**/*.(test|spec).(ts|tsx|js)'
   ],
 
-  // Файлы настройки
   setupFilesAfterEnv: ['<rootDir>/src/services/__tests__/setup.ts'],
 
-  // Очистка моков между тестами
   clearMocks: true,
   restoreMocks: true
 };

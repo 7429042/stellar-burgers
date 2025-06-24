@@ -12,11 +12,13 @@ jest.mock('../utils/helpers', () => ({
       state.error = action.error?.message || 'Произошла ошибка';
     }
   },
+  // Мок для категоризации ингредиентов
   categorizeIngredients: (ingredients: any[]) => ({
     buns: ingredients.filter((item) => item.type === 'bun'),
     mains: ingredients.filter((item) => item.type === 'main'),
     sauces: ingredients.filter((item) => item.type === 'sauce')
   }),
+  // Мок для фильтрации заказов по статусам
   filterOrdersByStatus: (orders: any[]) => ({
     pendingOrders: orders.filter(
       (order) => order.status === 'pending' || order.status === 'created'
