@@ -1,25 +1,32 @@
 import orderReducer, { closeOrderModal } from '../reducers/order.slice';
-import { createStore, getState, dispatch, createActions } from './test-utils';
-import { mockOrders } from './mocks';
+import {
+  createTestStore,
+  getState,
+  dispatch,
+  createActions
+} from './test-utils';
+import { testOrders } from './mocks';
 
 describe('orderSlice', () => {
   const actions = createActions('order/sendOrder');
 
+  const initialState = {
+    order: null,
+    loading: false,
+    error: null,
+    orderModalOpen: false,
+    name: null,
+    orderNumber: null,
+    orders: []
+  };
+
   it('начальное состояние', () => {
-    const store = createStore(orderReducer);
-    expect(getState(store)).toEqual({
-      order: null,
-      loading: false,
-      error: null,
-      orderModalOpen: false,
-      name: null,
-      orderNumber: null,
-      orders: []
-    });
+    const store = createTestStore(orderReducer);
+    expect(getState(store)).toEqual(initialState);
   });
 
   it('отправка заказа - loading', () => {
-    const store = createStore(orderReducer);
+    const store = createTestStore(orderReducer);
     const state = dispatch(store, actions.pending);
 
     expect(state.loading).toBe(true);
@@ -27,8 +34,8 @@ describe('orderSlice', () => {
   });
 
   it('заказ создан', () => {
-    const store = createStore(orderReducer);
-    const testOrder = mockOrders[0];
+    const store = createTestStore(orderReducer);
+    const testOrder = testOrders[0];
     const orderPayload = {
       order: testOrder,
       name: 'Test Order Name'
@@ -44,7 +51,7 @@ describe('orderSlice', () => {
   });
 
   it('ошибка создания заказа', () => {
-    const store = createStore(orderReducer);
+    const store = createTestStore(orderReducer);
     const state = dispatch(store, actions.rejected('Order failed'));
 
     expect(state.loading).toBe(false);
@@ -52,43 +59,31 @@ describe('orderSlice', () => {
   });
 
   it('закрытие модального окна', () => {
-    const store = createStore(orderReducer);
-    const testOrder = mockOrders[0];
+    const store = createTestStore(orderReducer);
+    const testOrder = testOrders[0];
     const orderPayload = {
       order: testOrder,
       name: 'Test Order Name'
     };
 
-    // Сначала создаем заказ
     dispatch(store, actions.fulfilled(orderPayload));
-
-    // Затем закрываем модальное окно
     const state = dispatch(store, closeOrderModal());
+
     expect(state.orderModalOpen).toBe(false);
   });
 
   it('обрабатывает множественные заказы', () => {
-    const store = createStore(orderReducer);
-    const firstOrder = mockOrders[0];
-    const secondOrder = mockOrders[1];
+    const store = createTestStore(orderReducer);
+    const [firstOrder, secondOrder] = testOrders;
 
-    const firstPayload = {
-      order: firstOrder,
-      name: 'First Order'
-    };
+    const firstPayload = { order: firstOrder, name: 'First Order' };
+    const secondPayload = { order: secondOrder, name: 'Second Order' };
 
-    const secondPayload = {
-      order: secondOrder,
-      name: 'Second Order'
-    };
-
-    // Создаем первый заказ
     dispatch(store, actions.fulfilled(firstPayload));
     let state = getState(store);
     expect(state.orders).toHaveLength(1);
     expect(state.orders[0]).toEqual(firstOrder);
 
-    // Создаем второй заказ
     dispatch(store, actions.fulfilled(secondPayload));
     state = getState(store);
     expect(state.orders).toHaveLength(2);
@@ -96,14 +91,12 @@ describe('orderSlice', () => {
   });
 
   it('очищает ошибку при новой попытке отправки', () => {
-    const store = createStore(orderReducer);
+    const store = createTestStore(orderReducer);
 
-    // Сначала создаем ошибку
     dispatch(store, actions.rejected('Order failed'));
     let state = getState(store);
     expect(state.error).toBe('Order failed');
 
-    // Затем начинаем новую попытку
     state = dispatch(store, actions.pending);
     expect(state.error).toBeNull();
     expect(state.loading).toBe(true);

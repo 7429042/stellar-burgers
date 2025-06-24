@@ -4,20 +4,22 @@ import constructorReducer, {
   moveIngredient,
   clearConstructor
 } from '../reducers/constructor.slice';
-import { createStore, getState, dispatch } from './test-utils';
+import { createTestStore, getState, dispatch } from './test-utils';
 import { ingredient, bun } from './mocks';
 
 describe('constructorSlice', () => {
+  const initialState = {
+    bun: null,
+    ingredients: []
+  };
+
   it('начальное состояние', () => {
-    const store = createStore(constructorReducer);
-    expect(getState(store)).toEqual({
-      bun: null,
-      ingredients: []
-    });
+    const store = createTestStore(constructorReducer);
+    expect(getState(store)).toEqual(initialState);
   });
 
   it('добавляет ингредиент', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     const state = dispatch(store, addIngredient(ingredient('1')));
 
     expect(state.ingredients).toHaveLength(1);
@@ -26,14 +28,14 @@ describe('constructorSlice', () => {
   });
 
   it('добавляет булку', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     const state = dispatch(store, addIngredient(bun('1')));
 
     expect(state.bun.name).toBe('Test bun 1');
   });
 
   it('заменяет булку', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     dispatch(store, addIngredient(bun('1')));
     const state = dispatch(store, addIngredient(bun('2')));
 
@@ -41,7 +43,7 @@ describe('constructorSlice', () => {
   });
 
   it('удаляет ингредиент', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     dispatch(store, addIngredient(ingredient('1')));
 
     const { ingredients } = getState(store);
@@ -51,7 +53,7 @@ describe('constructorSlice', () => {
   });
 
   it('перемещает ингредиенты', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     dispatch(store, addIngredient(ingredient('1')));
     dispatch(store, addIngredient(ingredient('2')));
 
@@ -65,13 +67,12 @@ describe('constructorSlice', () => {
   });
 
   it('очищает конструктор', () => {
-    const store = createStore(constructorReducer);
+    const store = createTestStore(constructorReducer);
     dispatch(store, addIngredient(bun('1')));
     dispatch(store, addIngredient(ingredient('1')));
 
     const state = dispatch(store, clearConstructor());
 
-    expect(state.bun).toBeNull();
-    expect(state.ingredients).toEqual([]);
+    expect(state).toEqual(initialState);
   });
 });

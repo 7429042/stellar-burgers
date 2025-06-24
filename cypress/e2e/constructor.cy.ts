@@ -1,8 +1,34 @@
 /// <reference types="cypress" />
 
 describe('Конструктор бургера', () => {
+  const BASE_URL = Cypress.config().baseUrl;
+
+  // Селекторы для повторного использования
+  const SELECTORS = {
+    navigation: {
+      tabs: 'nav ul',
+      bunsTab: 'nav ul:contains("Булки")',
+      saucesTab: 'nav ul:contains("Соусы")',
+      fillingsTab: 'nav ul:contains("Начинки")'
+    },
+    ingredients: {
+      list: 'li',
+      links: 'li a',
+      addButton: 'button:contains("Добавить")'
+    },
+    constructor: {
+      section: 'section',
+      orderButton: 'button:contains("Оформить заказ")',
+      price: '[data-testid="price"], p:contains("₽"), p'
+    },
+    page: {
+      main: 'main',
+      body: 'body'
+    }
+  } as const;
+
   beforeEach(() => {
-    // Перехватываем API запросы
+    // Настройка перехватов API
     cy.intercept('GET', '**/api/ingredients', {
       fixture: 'ingredients.json'
     }).as('getIngredients');
@@ -11,7 +37,7 @@ describe('Конструктор бургера', () => {
       'createOrder'
     );
 
-    // Настраиваем localStorage для аутентификации
+    // Настройка аутентификации
     cy.window().then((win) => {
       win.localStorage.setItem('accessToken', 'Bearer test-token');
       win.localStorage.setItem('refreshToken', 'test-refresh-token');
@@ -21,261 +47,215 @@ describe('Конструктор бургера', () => {
     cy.wait('@getIngredients');
   });
 
-  it('должен загружать страницу конструктора', () => {
-    cy.url().should('eq', Cypress.config().baseUrl + '/');
+  describe('Загрузка и отображение', () => {
+    it('должен загружать главную страницу с основными элементами', () => {
+      cy.url().should('eq', `${BASE_URL}/`);
 
-    // Проверяем наличие основных элементов страницы
-    cy.get('main').should('exist');
-    cy.contains('Соберите бургер').should('be.visible');
+      // Проверяем основные элементы страницы
+      cy.get(SELECTORS.page.main).should('exist');
+      cy.contains('Соберите бургер').should('be.visible');
 
-    // Проверяем наличие секций
-    cy.contains('Булки').should('be.visible');
-    cy.contains('Соусы').should('be.visible');
-    cy.contains('Начинки').should('be.visible');
-  });
+      // Проверяем секции ингредиентов
+      ['Булки', 'Соусы', 'Начинки'].forEach((section) => {
+        cy.contains(section).should('be.visible');
+      });
+    });
 
-  it('должен отображать ингредиенты после загрузки', () => {
-    // Ждем загрузки и проверяем наличие элементов интерфейса
-    cy.get('section').should('exist');
+    it('должен отображать список ингредиентов и навигацию', () => {
+      // Проверяем навигационные табы
+      cy.get(SELECTORS.navigation.tabs).should('exist');
+      ['Булки', 'Начинки', 'Соусы'].forEach((tab) => {
+        cy.get(SELECTORS.navigation.tabs).contains(tab).should('be.visible');
+      });
 
-    // Проверяем табы навигации
-    cy.get('nav ul').should('exist');
-    cy.get('nav ul').contains('Булки').should('be.visible');
-    cy.get('nav ul').contains('Начинки').should('be.visible');
-    cy.get('nav ul').contains('Соусы').should('be.visible');
+      // Проверяем наличие ингредиентов
+      cy.get(SELECTORS.ingredients.list).should('have.length.greaterThan', 0);
+      cy.get(SELECTORS.ingredients.links).should('have.length.greaterThan', 0);
+    });
 
-    // Проверяем наличие карточек ингредиентов (li элементы)
-    cy.get('li').should('have.length.greaterThan', 0);
-
-    // Проверяем наличие ссылок на ингредиенты
-    cy.get('li a').should('have.length.greaterThan', 0);
-  });
-
-  it('должен открывать страницу с деталями ингредиента', () => {
-    // Кликаем на первую ссылку ингредиента
-    cy.get('li a').first().click();
-
-    // Проверяем что URL изменился
-    cy.url().should('include', '/ingredients/');
-
-    // Проверяем что содержимое изменилось
-    cy.contains('Детали ингредиента').should('be.visible');
-
-    // Проверяем содержимое страницы
-    cy.contains('Калории').should('be.visible');
-    cy.contains('Белки').should('be.visible');
-    cy.contains('Жиры').should('be.visible');
-    cy.contains('Углеводы').should('be.visible');
-  });
-
-  it('должен возвращаться на главную страницу', () => {
-    // Переходим на страницу ингредиента
-    cy.get('li a').first().click();
-    cy.url().should('include', '/ingredients/');
-
-    // Возвращаемся назад
-    cy.go('back');
-
-    // Проверяем что вернулись на главную
-    cy.url().should('eq', Cypress.config().baseUrl + '/');
-    cy.contains('Соберите бургер').should('be.visible');
-  });
-
-  it('должен отображать базовую структуру конструктора', () => {
-    // Проверяем что конструктор бургера существует
-    cy.get('section').should('contain', 'Выберите булки');
-    cy.get('section').should('contain', 'Выберите начинку');
-
-    // Проверяем что кнопка "Оформить заказ" существует
-    cy.contains('Оформить заказ').should('be.visible');
-
-    // Проверяем что есть место для отображения цены (даже если пока 0)
-    cy.get('p').should('exist');
-  });
-
-  it('должен показывать цену после добавления ингредиентов', () => {
-    // Пробуем найти кнопки "Добавить" на странице
-    cy.get('body').then(($body) => {
-      if ($body.find('button:contains("Добавить")').length > 0) {
-        // Если есть кнопки "Добавить", кликаем на них
-        cy.get('button').contains('Добавить').first().click();
-        cy.wait(500);
-
-        // Проверяем что цена обновилась (должна быть больше 0)
-        cy.get('p').should('contain', /[1-9]\d*/);
-      } else {
-        // Если кнопок нет, проверяем базовую структуру
-        cy.get('p').should('exist');
-        cy.log('Кнопки "Добавить" не найдены на странице');
-      }
+    it('должен отображать базовую структуру конструктора', () => {
+      cy.get(SELECTORS.constructor.section).should('contain', 'Выберите булки');
+      cy.get(SELECTORS.constructor.section).should(
+        'contain',
+        'Выберите начинку'
+      );
+      cy.get(SELECTORS.constructor.orderButton).should('be.visible');
+      cy.get(SELECTORS.constructor.price).should('exist');
     });
   });
 
-  it('должен обрабатывать клик по кнопке заказа без авторизации', () => {
-    // Очищаем localStorage (выходим из системы)
-    cy.clearLocalStorage();
+  describe('Навигация', () => {
+    it('должен открывать страницу деталей ингредиента', () => {
+      cy.get(SELECTORS.ingredients.links).first().click();
 
-    // Перезагружаем страницу
-    cy.reload();
-    cy.wait('@getIngredients');
+      cy.url().should('include', '/ingredients/');
+      cy.contains('Детали ингредиента').should('be.visible');
 
-    // Кликаем на кнопку "Оформить заказ"
-    cy.contains('Оформить заказ').should('be.visible').click();
+      // Проверяем детальную информацию
+      ['Калории', 'Белки', 'Жиры', 'Углеводы'].forEach((nutrient) => {
+        cy.contains(nutrient).should('be.visible');
+      });
+    });
 
-    // Проверяем что произошло одно из возможных действий
-    cy.url().then((url) => {
-      if (url.includes('/login')) {
-        // Если перенаправило на логин - отлично
-        cy.contains('Вход').should('be.visible');
-      } else {
-        // Если остались на той же странице, проверяем содержимое
-        cy.get('body').then(($body) => {
-          const bodyText = $body.text().toLowerCase();
-          const hasAuthText =
-            bodyText.includes('авторизаци') ||
-            bodyText.includes('войти') ||
-            bodyText.includes('регистраци') ||
-            bodyText.includes('вход');
+    it('должен возвращаться на главную страницу', () => {
+      // Переходим к деталям ингредиента
+      cy.get(SELECTORS.ingredients.links).first().click();
+      cy.url().should('include', '/ingredients/');
 
-          if (hasAuthText) {
-            cy.log('Найден текст об авторизации');
-            cy.wrap($body).should('exist');
-          } else {
-            // Если нет текста об авторизации, проверяем что кнопка все еще есть
-            cy.contains('Оформить заказ').should('be.visible');
-          }
-        });
-      }
+      // Возвращаемся назад
+      cy.go('back');
+      cy.url().should('eq', `${BASE_URL}/`);
+      cy.contains('Соберите бургер').should('be.visible');
+    });
+
+    it('должен переключать табы ингредиентов', () => {
+      const tabs = [
+        { name: 'Начинки', selector: SELECTORS.navigation.fillingsTab },
+        { name: 'Соусы', selector: SELECTORS.navigation.saucesTab },
+        { name: 'Булки', selector: SELECTORS.navigation.bunsTab }
+      ];
+
+      tabs.forEach(({ name, selector }) => {
+        cy.get(SELECTORS.navigation.tabs).contains(name).click();
+        cy.get(selector).should('be.visible');
+      });
     });
   });
 
-  it('должен успешно оформлять заказ для авторизованного пользователя', () => {
-    // Перехватываем запрос на получение пользователя (авторизован)
-    cy.intercept('GET', '**/api/auth/user', {
-      body: {
-        success: true,
-        user: { email: 'test@test.com', name: 'Test User' }
-      }
-    }).as('getAuthUser');
+  describe('Функциональность конструктора', () => {
+    it('должен добавлять ингредиенты и обновлять цену', () => {
+      cy.get(SELECTORS.page.body).then(($body) => {
+        if ($body.find(SELECTORS.ingredients.addButton).length > 0) {
+          cy.get(SELECTORS.ingredients.addButton).first().click();
+          cy.wait(500);
 
-    // Обновляем страницу для применения нового перехвата
-    cy.reload();
-    cy.wait('@getIngredients');
+          // Проверяем обновление цены
+          cy.get(SELECTORS.constructor.price).should('contain', /[1-9]\d*/);
+        } else {
+          cy.log('Кнопки "Добавить" не найдены');
+          cy.get(SELECTORS.constructor.price).should('exist');
+        }
+      });
+    });
 
-    // Кликаем на кнопку заказа
-    cy.contains('Оформить заказ').click();
+    it('должен поддерживать drag and drop функциональность', () => {
+      cy.get(SELECTORS.ingredients.list).first().should('exist');
 
-    // Проверяем результат
-    cy.get('body').then(($body) => {
-      const bodyText = $body.text();
+      // Эмулируем drag and drop
+      cy.get(SELECTORS.ingredients.list)
+        .first()
+        .trigger('dragstart', { dataTransfer: {} });
 
-      if (bodyText.includes('12345')) {
-        // Если заказ успешно создан
-        cy.contains('12345').should('be.visible');
-      } else if (
-        bodyText.includes('булку') ||
-        bodyText.includes('ингредиент')
-      ) {
-        // Если показано сообщение о необходимости добавить ингредиенты
-        cy.log('Требуется добавить ингредиенты для заказа');
-        cy.wrap($body).should('exist');
-      } else {
-        // Проверяем что хотя бы что-то происходит
-        cy.contains('Оформить заказ').should('be.visible');
-      }
+      cy.get(SELECTORS.constructor.section)
+        .first()
+        .trigger('drop', { dataTransfer: {} });
+
+      cy.wait(500);
+      cy.get(SELECTORS.constructor.section).should('exist');
     });
   });
 
-  it('должен переключать табы ингредиентов', () => {
-    // Кликаем на таб "Начинки"
-    cy.get('nav ul').contains('Начинки').click();
-
-    // Проверяем что таб активен
-    cy.get('nav ul').contains('Начинки').should('be.visible');
-
-    // Кликаем на таб "Соусы"
-    cy.get('nav ul').contains('Соусы').click();
-
-    // Проверяем что таб активен
-    cy.get('nav ul').contains('Соусы').should('be.visible');
-  });
-
-  // Отладочный тест для понимания поведения авторизации
-  it('отладка: проверяет поведение кнопки заказа', () => {
-    // Очищаем авторизацию
-    cy.clearLocalStorage();
-    cy.reload();
-    cy.wait('@getIngredients');
-
-    // Проверяем состояние кнопки
-    cy.contains('Оформить заказ').should('be.visible');
-
-    // Кликаем и смотрим что происходит
-    cy.contains('Оформить заказ').click();
-
-    cy.wait(1000);
-
-    // Выводим текущий URL и содержимое страницы
-    cy.url().then((url) => {
-      cy.log('Current URL after order click:', url);
+  describe('Авторизация и заказы', () => {
+    beforeEach(() => {
+      cy.clearLocalStorage();
+      cy.reload();
+      cy.wait('@getIngredients');
     });
 
-    // Ищем любые модальные окна или сообщения
-    cy.get('body').then(($body) => {
-      const bodyText = $body.text();
-      cy.log('Page content includes login:', bodyText.includes('логин'));
-      cy.log('Page content includes auth:', bodyText.includes('авторизаци'));
-      cy.log('Page content includes order:', bodyText.includes('заказ'));
-      cy.log('Page content includes modal:', bodyText.includes('модаль'));
+    it('должен обрабатывать заказ без авторизации', () => {
+      cy.get(SELECTORS.constructor.orderButton).should('be.visible').click();
+
+      // Проверяем результат (перенаправление или сообщение)
+      cy.url().then((url) => {
+        if (url.includes('/login')) {
+          cy.contains('Вход').should('be.visible');
+        } else {
+          // Проверяем наличие сообщения об авторизации
+          cy.get(SELECTORS.page.body).should(($body) => {
+            const text = $body.text().toLowerCase();
+            const hasAuthText = [
+              'авторизаци',
+              'войти',
+              'регистраци',
+              'вход'
+            ].some((keyword) => text.includes(keyword));
+
+            if (!hasAuthText) {
+              // Если нет сообщения об авторизации, кнопка должна быть видна
+              expect($body.find(SELECTORS.constructor.orderButton)).to.exist;
+            }
+          });
+        }
+      });
+    });
+
+    it('должен оформлять заказ для авторизованного пользователя', () => {
+      // Настраиваем успешную авторизацию
+      cy.intercept('GET', '**/api/auth/user', {
+        body: {
+          success: true,
+          user: { email: 'test@test.com', name: 'Test User' }
+        }
+      }).as('getAuthUser');
+
+      cy.window().then((win) => {
+        win.localStorage.setItem('accessToken', 'Bearer test-token');
+      });
+
+      cy.reload();
+      cy.wait('@getIngredients');
+
+      cy.get(SELECTORS.constructor.orderButton).click();
+
+      // Проверяем результат заказа
+      cy.get(SELECTORS.page.body).should(($body) => {
+        const text = $body.text();
+        const hasOrderNumber = text.includes('12345');
+        const hasIngredientMessage =
+          text.includes('булку') || text.includes('ингредиент');
+
+        // Заказ создан или показано сообщение о необходимости добавить ингредиенты
+        expect(
+          hasOrderNumber ||
+            hasIngredientMessage ||
+            $body.find(SELECTORS.constructor.orderButton).length > 0
+        ).to.be.true;
+      });
     });
   });
 
-  // Тест drag and drop функциональности
-  it('должен поддерживать drag and drop', () => {
-    // Проверяем что элементы существуют для drag and drop
-    cy.get('li').first().should('exist');
+  describe('UI компоненты', () => {
+    it('должен использовать компоненты UI библиотеки', () => {
+      // Проверяем наличие SVG иконок (CurrencyIcon)
+      cy.get('svg').should('exist');
 
-    // Эмулируем начало перетаскивания
-    cy.get('li').first().trigger('dragstart', { dataTransfer: {} });
+      // Проверяем наличие кнопок
+      cy.get('button').should('exist');
 
-    // Проверяем что есть зона для дропа
-    cy.get('section').should('exist');
-
-    // Эмулируем drop (может быть обработан JavaScript)
-    cy.get('section').first().trigger('drop', { dataTransfer: {} });
-
-    cy.wait(500);
-
-    // Проверяем что что-то изменилось в конструкторе
-    cy.get('section').should('exist');
+      // Проверяем стилевые классы
+      cy.get('[class*="text"]').should('exist');
+    });
   });
 
-  // Простой интеграционный тест
-  it('должен работать базовый flow', () => {
-    // Проверяем загрузку ингредиентов
-    cy.get('li').should('have.length.greaterThan', 0);
+  describe('Интеграционные тесты', () => {
+    it('должен выполнять полный пользовательский сценарий', () => {
+      // 1. Загрузка ингредиентов
+      cy.get(SELECTORS.ingredients.list).should('have.length.greaterThan', 0);
 
-    // Проверяем переход к деталям
-    cy.get('li a').first().click();
-    cy.url().should('include', '/ingredients/');
+      // 2. Просмотр деталей ингредиента
+      cy.get(SELECTORS.ingredients.links).first().click();
+      cy.url().should('include', '/ingredients/');
 
-    // Возвращаемся
-    cy.go('back');
-    cy.url().should('eq', Cypress.config().baseUrl + '/');
+      // 3. Возврат на главную
+      cy.go('back');
+      cy.url().should('eq', `${BASE_URL}/`);
 
-    // Проверяем кнопку заказа
-    cy.contains('Оформить заказ').should('be.visible');
-  });
+      // 4. Проверка кнопки заказа
+      cy.get(SELECTORS.constructor.orderButton).should('be.visible');
 
-  // Тест для проверки компонентов UI библиотеки
-  it('должен использовать компоненты UI библиотеки', () => {
-    // CurrencyIcon должен рендериться как SVG
-    cy.get('svg').should('exist');
-
-    // Button компоненты должны существовать
-    cy.get('button').should('exist');
-
-    // Проверяем что есть элементы с правильными CSS классами
-    cy.get('[class*="text"]').should('exist');
+      // 5. Переключение табов
+      cy.get(SELECTORS.navigation.tabs).contains('Соусы').click();
+      cy.get(SELECTORS.navigation.tabs).contains('Соусы').should('be.visible');
+    });
   });
 });

@@ -25,34 +25,18 @@ export const user: TUser = {
 export const order = (id: string, status = 'done'): TOrder => ({
   _id: id,
   name: `Order ${id}`,
-  number: parseInt(id, 10) || 12345, // Убеждаемся что number - это число
+  number: parseInt(id, 10) || 12345,
   status,
   ingredients: ['1', '2'],
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z'
 });
 
-export const constructorIngredient = (id: string, type = 'main') => ({
-  ...ingredient(id, type),
-  id: `constructor-${id}`
-});
-
-// Готовые наборы данных
-export const mockIngredients = [
+// Готовые наборы данных для переиспользования
+export const testIngredients = [
   ingredient('1', 'main'),
   ingredient('2', 'sauce'),
   bun('3')
 ];
 
-export const mockOrders = [
-  order('12345'),
-  order('12346'),
-  order('12347')
-];
-
-export const mockUser = user;
-
-// Готовые наборы заказов с разными статусами
-export const doneOrder = (id: string) => order(id, 'done');
-export const pendingOrder = (id: string) => order(id, 'pending');
-export const createdOrder = (id: string) => order(id, 'created');
+export const testOrders = [order('12345'), order('12346'), order('12347')];

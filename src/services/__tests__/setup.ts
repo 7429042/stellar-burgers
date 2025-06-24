@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-// Мок для helpers модуля
+// Моки для утилит
 jest.mock('../utils/helpers', () => ({
   handleAsyncState: {
     pending: (state: any) => {
@@ -22,19 +22,10 @@ jest.mock('../utils/helpers', () => ({
       (order) => order.status === 'pending' || order.status === 'created'
     ),
     doneOrders: orders.filter((order) => order.status === 'done')
-  }),
-  setAuthTokens: jest.fn(),
-  clearAuthTokens: jest.fn()
+  })
 }));
 
-// Мок для cookie утилит
-jest.mock('../../utils/cookie', () => ({
-  setCookie: jest.fn(),
-  getCookie: jest.fn(),
-  deleteCookie: jest.fn()
-}));
-
-// Мок для API
+// API моки
 jest.mock('@api', () => ({
   loginUserApi: jest.fn(),
   registerUserApi: jest.fn(),
@@ -58,12 +49,3 @@ Object.defineProperty(window, 'localStorage', {
   },
   writable: true
 });
-
-// WebSocket мок
-// global.WebSocket = jest.fn(() => ({
-//   close: jest.fn(),
-//   send: jest.fn(),
-//   addEventListener: jest.fn(),
-//   removeEventListener: jest.fn(),
-//   readyState: 1
-// })) as any;

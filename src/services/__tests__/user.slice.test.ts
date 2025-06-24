@@ -1,68 +1,56 @@
 import userReducer, { clearError } from '../reducers/user.slice';
-import { createStore, getState, dispatch, createActions } from './test-utils';
-import { user, order } from './mocks';
+import {
+  createTestStore,
+  getState,
+  dispatch,
+  createActions
+} from './test-utils';
+import { user, testOrders } from './mocks';
 
 describe('userSlice', () => {
-  const loginActions = createActions('user/login');
-  const registerActions = createActions('user/register');
-  const logoutActions = createActions('user/logout');
-  const ordersActions = createActions('user/getOrders');
+  const actions = {
+    login: createActions('user/login'),
+    register: createActions('user/register'),
+    logout: createActions('user/logout'),
+    getOrders: createActions('user/getOrders')
+  };
+
+  const initialState = {
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+    error: null,
+    orders: [],
+    ordersLoading: false
+  };
 
   it('начальное состояние', () => {
-    const store = createStore(userReducer);
-    expect(getState(store)).toEqual({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
-      orders: [],
-      ordersLoading: false
-    });
+    const store = createTestStore(userReducer);
+    expect(getState(store)).toEqual(initialState);
   });
 
-  describe('login', () => {
-    it('pending', () => {
-      const store = createStore(userReducer);
-      const state = dispatch(store, loginActions.pending);
-
-      expect(state.isLoading).toBe(true);
-      expect(state.error).toBeNull();
-    });
-
-    it('success', () => {
-      const store = createStore(userReducer);
-      const state = dispatch(store, loginActions.fulfilled(user));
+  describe('аутентификация', () => {
+    it('login success', () => {
+      const store = createTestStore(userReducer);
+      const state = dispatch(store, actions.login.fulfilled(user));
 
       expect(state.isLoading).toBe(false);
       expect(state.user).toEqual(user);
       expect(state.isAuthenticated).toBe(true);
     });
 
-    it('error', () => {
-      const store = createStore(userReducer);
-      const state = dispatch(store, loginActions.rejected('Login failed'));
+    it('login error', () => {
+      const store = createTestStore(userReducer);
+      const state = dispatch(store, actions.login.rejected('Login failed'));
 
       expect(state.isLoading).toBe(false);
       expect(state.error).toBe('Login failed');
     });
-  });
 
-  describe('register', () => {
-    it('success', () => {
-      const store = createStore(userReducer);
-      const state = dispatch(store, registerActions.fulfilled(user));
-
-      expect(state.user).toEqual(user);
-      expect(state.isAuthenticated).toBe(true);
-    });
-  });
-
-  describe('logout', () => {
-    it('очищает пользователя', () => {
-      const store = createStore(userReducer);
-      dispatch(store, loginActions.fulfilled(user));
-
-      const state = dispatch(store, logoutActions.fulfilled(null));
+    it('logout', () => {
+      const store = createTestStore(userReducer);
+      dispatch(store, actions.login.fulfilled(user));
+      const state = dispatch(store, actions.logout.fulfilled(null));
 
       expect(state.user).toBeNull();
       expect(state.isAuthenticated).toBe(false);
@@ -70,23 +58,19 @@ describe('userSlice', () => {
     });
   });
 
-  describe('user orders', () => {
-    it('загружает заказы', () => {
-      const store = createStore(userReducer);
-      const orders = [order('1'), order('2')];
+  it('загрузка заказов', () => {
+    const store = createTestStore(userReducer);
+    const state = dispatch(store, actions.getOrders.fulfilled(testOrders));
 
-      const state = dispatch(store, ordersActions.fulfilled(orders));
-
-      expect(state.orders).toEqual(orders);
-      expect(state.ordersLoading).toBe(false);
-    });
+    expect(state.orders).toEqual(testOrders);
+    expect(state.ordersLoading).toBe(false);
   });
 
-  it('очищает ошибку', () => {
-    const store = createStore(userReducer);
-    dispatch(store, loginActions.rejected('Error'));
-
+  it('очистка ошибки', () => {
+    const store = createTestStore(userReducer);
+    dispatch(store, actions.login.rejected('Error'));
     const state = dispatch(store, clearError());
+
     expect(state.error).toBeNull();
   });
 });

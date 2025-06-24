@@ -1,26 +1,33 @@
 import feedReducer from '../reducers/feed.slice';
-import { createStore, getState, dispatch, createActions } from './test-utils';
+import {
+  createTestStore,
+  getState,
+  dispatch,
+  createActions
+} from './test-utils';
 import { order } from './mocks';
 
 describe('feedSlice', () => {
   const actions = createActions('feed/getFeedOrders');
   const testOrders = [order('1'), order('2')];
 
+  const initialState = {
+    orders: [],
+    total: 0,
+    totalToday: 0,
+    loading: false,
+    error: null,
+    pendingOrders: [],
+    doneOrders: []
+  };
+
   it('начальное состояние', () => {
-    const store = createStore(feedReducer);
-    expect(getState(store)).toEqual({
-      orders: [],
-      total: 0,
-      totalToday: 0,
-      loading: false,
-      error: null,
-      pendingOrders: [],
-      doneOrders: []
-    });
+    const store = createTestStore(feedReducer);
+    expect(getState(store)).toEqual(initialState);
   });
 
   it('загрузка ленты - pending', () => {
-    const store = createStore(feedReducer);
+    const store = createTestStore(feedReducer);
     const state = dispatch(store, actions.pending);
 
     expect(state.loading).toBe(true);
@@ -28,26 +35,20 @@ describe('feedSlice', () => {
   });
 
   it('лента загружена', () => {
-    const store = createStore(feedReducer);
-    const feedData = {
-      orders: testOrders,
-      total: 100,
-      totalToday: 10
-    };
-
+    const store = createTestStore(feedReducer);
+    const feedData = { orders: testOrders, total: 100, totalToday: 10 };
     const state = dispatch(store, actions.fulfilled(feedData));
 
     expect(state.loading).toBe(false);
     expect(state.orders).toEqual(testOrders);
     expect(state.total).toBe(100);
     expect(state.totalToday).toBe(10);
-    // Проверяем что заказы разделились по статусам
-    expect(state.doneOrders).toEqual(testOrders); // все наши тестовые заказы имеют status: 'done'
+    expect(state.doneOrders).toEqual(testOrders);
     expect(state.pendingOrders).toEqual([]);
   });
 
   it('ошибка загрузки ленты', () => {
-    const store = createStore(feedReducer);
+    const store = createTestStore(feedReducer);
     const state = dispatch(store, actions.rejected('Feed load failed'));
 
     expect(state.loading).toBe(false);
@@ -55,20 +56,17 @@ describe('feedSlice', () => {
   });
 
   it('пустая лента', () => {
-    const store = createStore(feedReducer);
+    const store = createTestStore(feedReducer);
     const emptyFeed = { orders: [], total: 0, totalToday: 0 };
-
     const state = dispatch(store, actions.fulfilled(emptyFeed));
 
-    expect(state.orders).toEqual([]);
-    expect(state.total).toBe(0);
-    expect(state.totalToday).toBe(0);
+    expect(state).toMatchObject(emptyFeed);
     expect(state.pendingOrders).toEqual([]);
     expect(state.doneOrders).toEqual([]);
   });
 
   it('разделение заказов по статусам', () => {
-    const store = createStore(feedReducer);
+    const store = createTestStore(feedReducer);
     const mixedOrders = [
       { ...order('1'), status: 'done' },
       { ...order('2'), status: 'pending' },
@@ -76,12 +74,7 @@ describe('feedSlice', () => {
       { ...order('4'), status: 'done' }
     ];
 
-    const feedData = {
-      orders: mixedOrders,
-      total: 100,
-      totalToday: 10
-    };
-
+    const feedData = { orders: mixedOrders, total: 100, totalToday: 10 };
     const state = dispatch(store, actions.fulfilled(feedData));
 
     expect(state.doneOrders).toHaveLength(2);
