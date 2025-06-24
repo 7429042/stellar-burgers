@@ -94,7 +94,8 @@
     "format": "prettier ./src --write",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
-    "test:e2e": "cypress run --spec 'cypress/e2e/constructor.cy.ts'"
+    "test:e2e": "cypress run --spec 'cypress/e2e/constructor.cy.ts'",
+    "test": "jest"
   },
   "eslintConfig": {
     "extends": [
