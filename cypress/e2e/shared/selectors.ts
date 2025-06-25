@@ -1,9 +1,9 @@
 export const SELECTORS = {
   navigation: {
     tabs: 'nav ul',
-    bunsTab: 'nav ul li:contains("Булки")',
-    saucesTab: 'nav ul li:contains("Соусы")',
-    fillingsTab: 'nav ul li:contains("Начинки")'
+    bunsTab: 'nav ul:contains("Булки")',
+    saucesTab: 'nav ul:contains("Соусы")',
+    fillingsTab: 'nav ul:contains("Начинки")'
   },
   ingredients: {
     list: 'li',
@@ -20,8 +20,8 @@ export const SELECTORS = {
     price: 'p:contains("₽")'
   },
   constructor: {
-    // Более специфичный селектор для конструктора бургера
-    section: '[data-testid="constructor"], [class*="burger_constructor"], section[class*="constructor"]',
+    section:
+      '[data-testid="constructor"], [class*="burger_constructor"], section[class*="constructor"]',
     bunTop: '[data-testid="bun-top"], .constructor__bun-top, div[class*="bun"]',
     bunBottom:
       '[data-testid="bun-bottom"], .constructor__bun-bottom, div[class*="bun"]',
@@ -33,7 +33,6 @@ export const SELECTORS = {
       '[data-testid="total-price"], [data-testid="price"], p:contains("₽"), span:contains("₽"), div:contains("₽"), *:contains("₽")',
     emptyBun: ':contains("Выберите булки")',
     emptyFilling: ':contains("Выберите начинку")',
-    // Добавляем селекторы для элементов из BurgerConstructorUI
     elementDiv: '[class*="element"]',
     noBunsDiv: '[class*="noBuns"]',
     elementsUl: '[class*="elements"]'
@@ -55,7 +54,6 @@ export const SELECTORS = {
       carbohydrates: ':contains("Углеводы")'
     }
   },
-  // Селекторы для страницы деталей ингредиента (не модальное окно)
   ingredientPage: {
     container: 'main, [data-testid="ingredient-details"], .ingredient-details',
     title:

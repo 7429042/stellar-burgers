@@ -6,8 +6,7 @@ import {
   setupBurgerConstructor,
   clearTestData,
   addIngredientToConstructor,
-  checkConstructorState,
-  getIngredientPrice
+  checkConstructorState
 } from '../shared/test-helpers';
 
 describe('Конструктор бургера - Базовая функциональность', () => {
@@ -85,31 +84,40 @@ describe('Конструктор бургера - Базовая функцио�
     });
   });
 
-  it('должен корректно работать с ценами ингредиентов', () => {
-    // Получаем цену первого ингредиента
+  it('должен корректно отображать цены ингредиентов', () => {
+    // Проверяем, что у ингредиентов отображается цена
     cy.get('@ingredientsList')
       .first()
       .within(() => {
-        cy.get('p')
-          .first()
-          .invoke('text')
-          .then((ingredientName) => {
-            getIngredientPrice(ingredientName.trim());
+        // Ищем иконку валюты (SVG элемент)
+        cy.get('svg').should('exist');
 
-            // Проверяем, что цена была получена
-            cy.get('@ingredientPrice').then((price) => {
-              expect(price).to.be.a('number');
-              expect(price).to.be.greaterThan(0);
-            });
+        // Проверяем, что есть текст с числом (цена)
+        cy.get('p')
+          .invoke('text')
+          .then((text) => {
+            // Извлекаем число из текста
+            const price = parseInt(text.replace(/\D/g, ''), 10);
+            expect(price).to.be.a('number');
+            expect(price).to.be.greaterThan(0);
           });
       });
   });
 
-  describe('UI компоненты', () => {
-    it('должен использовать компоненты UI библиотеки', () => {
-      cy.get('svg').should('exist');
-      cy.get('button').should('exist');
-      cy.get('[class*="text"]').should('exist');
+  it('должен отображать общую стоимость в конструкторе', () => {
+    // Проверяем, что в секции конструктора есть цена
+    cy.get('@constructorSection').within(() => {
+      // Ищем элемент с ценой в конструкторе
+      cy.get('svg').should('exist'); // Иконка валюты
+
+      // Проверяем текст с ценой
+      cy.get('p')
+        .invoke('text')
+        .then((text) => {
+          const price = parseInt(text.replace(/\D/g, ''), 10);
+          expect(price).to.be.a('number');
+          expect(price).to.be.greaterThan(-1); // Может быть 0 для пустого конструктора
+        });
     });
   });
 });

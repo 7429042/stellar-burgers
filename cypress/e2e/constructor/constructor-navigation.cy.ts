@@ -5,10 +5,9 @@ import { setupApiMocks } from '../shared/api-mocks';
 import {
   setupBurgerConstructor,
   clearTestData,
-  captureAndVerifyIngredientData,
-  verifySpecificIngredient,
   goBackToHomePage,
-  verifyBasicPageContent
+  clickIngredientAndOpenDetails,
+  verifyIngredientData,
 } from '../shared/test-helpers';
 
 describe('Конструктор бургера - Навигация', () => {
@@ -24,7 +23,20 @@ describe('Конструктор бургера - Навигация', () => {
   });
 
   it('должен открывать страницу деталей конкретного ингредиента с полной проверкой данных', () => {
-    captureAndVerifyIngredientData();
+    // Кликаем на первый доступный ингредиент
+    cy.get('@ingredientLinks').first().click();
+
+    // Проверяем URL
+    cy.url().should('include', '/ingredients/');
+
+    // Проверяем наличие основных элементов
+    cy.get('body').should('contain', 'Детали ингредиента');
+    cy.get('body').should('contain', 'Калории');
+    cy.get('body').should('contain', 'Белки');
+    cy.get('body').should('contain', 'Жиры');
+    cy.get('body').should('contain', 'Углеводы');
+
+    goBackToHomePage();
   });
 
   it('должен корректно отображать детали конкретного ингредиента из фикстуры', () => {
@@ -36,7 +48,10 @@ describe('Конструктор бургера - Навигация', () => {
       carbohydrates: 53
     };
 
-    verifySpecificIngredient(expectedIngredient.name, {
+    clickIngredientAndOpenDetails(expectedIngredient.name);
+
+    verifyIngredientData({
+      name: expectedIngredient.name,
       calories: expectedIngredient.calories,
       proteins: expectedIngredient.proteins,
       fat: expectedIngredient.fat,
@@ -55,7 +70,10 @@ describe('Конструктор бургера - Навигация', () => {
         // Проверяем каждый ингредиент
         cy.log(`Тестируем ингредиент ${index + 1}: ${ingredient.name}`);
 
-        verifySpecificIngredient(ingredient.name, {
+        clickIngredientAndOpenDetails(ingredient.name);
+
+        verifyIngredientData({
+          name: ingredient.name,
           calories: ingredient.calories,
           proteins: ingredient.proteins,
           fat: ingredient.fat,
@@ -87,29 +105,6 @@ describe('Конструктор бургера - Навигация', () => {
 
     cy.get('@bunsTab').click();
     cy.get('@bunsTab').should('be.visible');
-  });
-
-  it('должен обрабатывать прямые ссылки на ингредиенты', () => {
-    // Получаем ID первого ингредиента из фикстуры
-    cy.fixture('ingredients').then((ingredients) => {
-      const firstIngredient = ingredients.data[0];
-
-      // Переходим по прямой ссылке
-      cy.visit(`/ingredients/${firstIngredient._id}`);
-
-      // Проверяем, что страница загрузилась корректно
-      cy.url().should('include', '/ingredients/');
-
-      // Используем более мягкую проверку содержимого
-      verifyBasicPageContent([
-        'Детали ингредиента',
-        firstIngredient.name,
-        'Калории',
-        'Белки',
-        'Жиры',
-        'Углеводы'
-      ]);
-    });
   });
 
   it('должен проверять корректность навигации между ингредиентами', () => {

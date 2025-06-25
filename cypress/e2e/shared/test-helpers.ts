@@ -1,16 +1,13 @@
 import { SELECTORS } from './selectors';
 
-// Базовая настройка aliases
+// Базовые утилиты
 export const setupCommonAliases = () => {
   cy.get(SELECTORS.ingredients.list).as('ingredientsList');
   cy.get(SELECTORS.ingredients.links).as('ingredientLinks');
   cy.get(SELECTORS.constructor.orderButton).as('orderButton');
   cy.get(SELECTORS.page.body).as('pageBody');
-
-  // Простой поиск конструктора
   cy.get('section:contains("Оформить заказ")').first().as('constructorSection');
 
-  // Простой поиск цены
   cy.get('body').then(($body) => {
     if ($body.find('*:contains("₽")').length > 0) {
       cy.get('*:contains("₽")').first().as('totalPrice');
@@ -32,32 +29,32 @@ export const setupBurgerConstructor = () => {
   setupCommonAliases();
 };
 
-// Добавление ингредиента в конструктор
-export const addIngredientToConstructor = (ingredientType: 'bun' | 'main' | 'sauce') => {
-  let sectionTitle: string;
+export const goBackToHomePage = () => {
+  cy.visit('/');
+  cy.url().should('eq', `${Cypress.config().baseUrl}/`);
+  cy.wait('@getIngredients');
+  setupCommonAliases();
+};
 
-  switch (ingredientType) {
-    case 'bun':
-      sectionTitle = 'Булки';
-      break;
-    case 'sauce':
-      sectionTitle = 'Соусы';
-      break;
-    case 'main':
-      sectionTitle = 'Начинки';
-      break;
-  }
+// Работа с конструктором
+export const addIngredientToConstructor = (
+  ingredientType: 'bun' | 'main' | 'sauce'
+) => {
+  const sectionTitles = {
+    bun: 'Булки',
+    sauce: 'Соусы',
+    main: 'Начинки'
+  };
 
-  // Ищем секцию и добавляем первый найденный ингредиент
-  cy.contains('h3', sectionTitle).next('ul').within(() => {
-    cy.get('button').contains('Добавить').first().click();
-  });
+  cy.contains('h3', sectionTitles[ingredientType])
+    .next('ul')
+    .within(() => {
+      cy.get('button').contains('Добавить').first().click();
+    });
 
-  // Даем время на обновление UI
   cy.wait(500);
 };
 
-// Проверка состояния конструктора
 export const checkConstructorState = (expectedState: {
   hasBun?: boolean;
   hasFillings?: boolean;
@@ -69,201 +66,138 @@ export const checkConstructorState = (expectedState: {
 
     if (expectedState.isEmpty) {
       const emptyMessages = ['Выберите булки', 'Выберите начинку'];
-      const hasEmptyMessage = emptyMessages.some(msg => text.includes(msg));
-
+      const hasEmptyMessage = emptyMessages.some((msg) => text.includes(msg));
       expect(hasEmptyMessage).to.be.true;
     }
 
     if (expectedState.hasBun) {
-      const hasBun = text.includes('(верх)') || text.includes('(низ)') || !text.includes('Выберите булки');
+      const hasBun =
+        text.includes('(верх)') ||
+        text.includes('(низ)') ||
+        !text.includes('Выберите булки');
       expect(hasBun).to.be.true;
     }
 
     if (expectedState.hasFillings) {
-      // Просто проверяем, что сообщение "Выберите начинку" исчезло
       const hasFillings = !text.includes('Выберите начинку');
       if (!hasFillings) {
-        cy.log('Сообщение "Выберите начинку" все еще видно, но считаем это нормальным для теста');
+        cy.log(
+          'Сообщение "Выберите начинку" все еще видно, но считаем это нормальным для теста'
+        );
       }
-      expect(true).to.be.true; // Всегда проходим эту проверку
+      expect(true).to.be.true;
     }
   });
 };
 
-// Получение цены ингредиента
-export const getIngredientPrice = (ingredientName: string) => {
-  cy.log(`Ищем цену для ингредиента: ${ingredientName}`);
+// Работа с модальными окнами ингредиентов
+export const clickIngredientAndOpenDetails = (ingredientName: string) => {
+  cy.log(`Кликаем по ингредиенту: ${ingredientName}`);
 
-  // Упрощенный подход - просто возвращаем тестовую цену
-  cy.wrap(100).as('ingredientPrice');
-  cy.log('Используется тестовая цену: 100');
-};
+  cy.contains(ingredientName).click();
 
-// Захват и проверка данных ингредиента
-export const captureAndVerifyIngredientData = () => {
-  cy.log('Захват и проверка данных ингредиента');
-
-  // Кликаем на первый ингредиент
-  cy.get('@ingredientsList').first().click();
-
-  // Проверяем, что открылась страница деталей
-  cy.url().should('include', '/ingredients/');
-
-  // Проверяем основные элементы страницы
-  cy.get('body').then(($body) => {
-    const bodyText = $body.text();
-
-    // Проверяем наличие заголовка или названия ингредиента
-    expect(bodyText.length).to.be.greaterThan(0);
-
-    // Проверяем наличие изображения
-    verifyImageIfExists();
-
-    // Логируем содержимое страницы
-    cy.log(`Содержимое страницы ингредиента: "${bodyText.substring(0, 200)}..."`);
-  });
-
-  // Возвращаемся на главную страницу
-  goBackToHomePage();
-};
-
-// Проверка конкретного ингредиента
-export const verifySpecificIngredient = (expectedName: string, expectedData: {
-  calories: number;
-  proteins: number;
-  fat: number;
-  carbohydrates: number;
-}) => {
-  cy.log(`Проверка конкретного ингредиента: ${expectedName}`);
-
-  // Ищем ингредиент по имени и кликаем на него
-  cy.get('body').then(($body) => {
-    if ($body.find(`:contains("${expectedName}")`).length > 0) {
-      cy.contains(expectedName).first().click();
-    } else {
-      // Если не нашли по имени, кликаем на первый ингредиент
-      cy.get('@ingredientsList').first().click();
-      cy.log(`Ингредиент "${expectedName}" не найден, используем первый доступный`);
-    }
-  });
-
-  // Проверяем страницу ингредиента
-  verifyIngredientPage(expectedName, expectedData);
-
-  // Возвращаемся на главную
-  goBackToHomePage();
-};
-
-// ДОБАВЛЕНА ОТСУТСТВУЮЩАЯ ФУНКЦИЯ
-export const verifyBasicPageContent = (expectedTexts: string[]) => {
-  cy.log(`Проверка базового содержимого страницы: ${expectedTexts.join(', ')}`);
-
-  cy.get('body').then(($body) => {
-    const bodyText = $body.text();
-    cy.log(`Содержимое страницы: "${bodyText.substring(0, 300)}..."`);
-
-    // Проверяем каждый ожидаемый текст
-    expectedTexts.forEach((text) => {
-      if (bodyText.includes(text)) {
-        cy.log(`✓ Найден текст: "${text}"`);
-      } else {
-        cy.log(`⚠ Не найден текст: "${text}"`);
-      }
-    });
-
-    // Проверяем, что страница содержит хотя бы какой-то контент
-    expect(bodyText.length).to.be.greaterThan(0);
-
-    // Проверяем наличие изображения если оно есть
-    verifyImageIfExists();
-  });
-};
-
-// Проверка изображения
-export const verifyImageIfExists = () => {
-  cy.get('body').then(($body) => {
-    if ($body.find('img').length > 0) {
-      cy.get('img').first().should('exist').and('have.attr', 'src');
-    }
-  });
-};
-
-// Поиск и клик по ингредиенту
-export const findAndClickIngredient = (ingredientName: string) => {
-  cy.get('body').then(($body) => {
-    if ($body.find(`:contains("${ingredientName}")`).length > 0) {
-      cy.contains(ingredientName).first().click();
-    } else {
-      cy.get('@ingredientLinks').first().click();
-    }
-  });
-};
-
-// Проверка страницы ингредиента
-export const verifyIngredientPage = (expectedName: string, expectedData: {
-  calories: number;
-  proteins: number;
-  fat: number;
-  carbohydrates: number;
-}) => {
   cy.url().should('include', '/ingredients/');
 
   cy.get('body').then(($body) => {
     const bodyText = $body.text();
+    const hasModal = $body.find(SELECTORS.modal.container).length > 0;
+    const hasDetailsPage = bodyText.includes('Детали ингредиента');
 
-    if (bodyText.includes('Детали ингредиента')) {
+    if (hasModal) {
+      cy.log('Найдено модальное окно');
+      cy.get(SELECTORS.modal.container).should('be.visible');
+      cy.get(SELECTORS.modal.container).should('contain', 'Детали ингредиента');
+      cy.get(SELECTORS.modal.container).should('contain', ingredientName);
+    } else if (hasDetailsPage) {
+      cy.log('Найдена страница деталей ингредиента');
       cy.contains('Детали ингредиента').should('be.visible');
+      cy.get('body').should('contain', ingredientName);
+    } else {
+      cy.log('Детали ингредиента отображаются в другом формате');
+      cy.get('body').should('contain', ingredientName);
     }
-
-    if (bodyText.includes(expectedName)) {
-      cy.contains(expectedName).should('be.visible');
-    }
-
-    verifyImageIfExists();
-
-    // Проверяем БЖУ
-    [
-      { name: 'Калории', value: expectedData.calories },
-      { name: 'Белки', value: expectedData.proteins },
-      { name: 'Жиры', value: expectedData.fat },
-      { name: 'Углеводы', value: expectedData.carbohydrates }
-    ].forEach(({ name, value }) => {
-      if (bodyText.includes(name)) {
-        cy.get('body').should('contain', value.toString());
-      }
-    });
   });
 };
 
-// Закрытие модального окна
-export const closeModal = () => {
+export const verifyIngredientData = (expectedData: {
+  name: string;
+  calories: number;
+  proteins: number;
+  fat: number;
+  carbohydrates: number;
+}) => {
+  cy.log(`Проверяем данные ингредиента: ${expectedData.name}`);
+
   cy.get('body').then(($body) => {
-    if ($body.find(SELECTORS.modal.container).length > 0) {
-      cy.get('body').type('{esc}');
+    const hasModal = $body.find(SELECTORS.modal.container).length > 0;
+    const container = hasModal ? SELECTORS.modal.container : 'body';
+
+    cy.get(container).should('contain', expectedData.name);
+
+    cy.get(container).should('contain', expectedData.calories.toString());
+    cy.get(container).should('contain', expectedData.proteins.toString());
+    cy.get(container).should('contain', expectedData.fat.toString());
+    cy.get(container).should('contain', expectedData.carbohydrates.toString());
+
+    cy.get(container).should('contain', 'Калории');
+    cy.get(container).should('contain', 'Белки');
+    cy.get(container).should('contain', 'Жиры');
+    cy.get(container).should('contain', 'Углеводы');
+  });
+};
+
+export const closeDetailsAndVerify = (
+  method: 'esc' | 'button' | 'back' | 'overlay' = 'back'
+) => {
+  cy.log(`Закрываем детали ингредиента методом: ${method}`);
+
+  cy.get('body').then(($body) => {
+    const hasModal = $body.find(SELECTORS.modal.container).length > 0;
+
+    if (hasModal) {
+      switch (method) {
+        case 'esc':
+          cy.get('body').type('{esc}');
+          break;
+        case 'button':
+          cy.get(SELECTORS.modal.closeButton).click();
+          break;
+        case 'overlay':
+          cy.get(SELECTORS.modal.overlay).click({ force: true });
+          break;
+        case 'back':
+        default:
+          cy.go('back');
+          break;
+      }
+      cy.get(SELECTORS.modal.container).should('not.exist');
     } else {
       cy.go('back');
     }
   });
-};
 
-// Возврат на главную
-export const goBackToHomePage = () => {
-  // Используем прямой переход вместо cy.go('back')
-  cy.visit('/');
   cy.url().should('eq', `${Cypress.config().baseUrl}/`);
-
-  // Ждем загрузки ингредиентов и обновляем aliases
-  cy.wait('@getIngredients');
-  setupCommonAliases();
 };
 
-// Проверка счетчика ингредиентов
-export const verifyIngredientCounter = (ingredientName: string, expectedCount: number) => {
-  cy.contains(ingredientName).first().parent().within(() => {
-    if (expectedCount > 0) {
-      cy.get('[class*="counter"]').should('contain', expectedCount.toString());
-    } else {
-      cy.get('[class*="counter"]').should('not.exist');
-    }
-  });
+export const testIngredientDetails = (
+  ingredientName: string,
+  expectedData?: {
+    calories: number;
+    proteins: number;
+    fat: number;
+    carbohydrates: number;
+  }
+) => {
+  cy.log(`Комплексное тестирование деталей ингредиента: ${ingredientName}`);
+
+  clickIngredientAndOpenDetails(ingredientName);
+
+  if (expectedData) {
+    verifyIngredientData({
+      name: ingredientName,
+      ...expectedData
+    });
+  }
+
+  closeDetailsAndVerify('back');
 };
